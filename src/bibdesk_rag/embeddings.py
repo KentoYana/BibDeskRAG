@@ -154,7 +154,11 @@ class SentenceTransformerBackend:
         )
 
     def count_tokens(self, text):
-        return len(self.model.tokenizer.encode(text, add_special_tokens=True, truncation=False))
+        # Oversized candidates are expected while finding lossless split boundaries.
+        # Only measure here; _encode checks the budget before model inference.
+        return len(self.model.tokenizer.encode(
+            text, add_special_tokens=True, truncation=False, verbose=False,
+        ))
 
     def _encode(self, texts):
         if any(self.count_tokens(text) > self.info.max_tokens for text in texts):

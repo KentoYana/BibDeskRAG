@@ -3,10 +3,12 @@ from contextlib import closing
 from dataclasses import replace
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import socket
 import sqlite3
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -141,6 +143,70 @@ def test_token_splitting_retains_all_content(collection):
     long_title = "αβ RecQ " * 70
     parts = split_passages(long_title, abstract, backend)
     assert "".join(parts) == f"Title: {long_title}\nAbstract: {abstract}"
+
+
+def recording_backend(tokenizer):
+    """Exercise the adapter without loading a model or doing inference."""
+    backend = embeddings.SentenceTransformerBackend.__new__(embeddings.SentenceTransformerBackend)
+    encoded = []
+
+    def encode(texts, **kwargs):
+        encoded.extend(texts)
+        return [[1, 0] for _ in texts]
+
+    backend.model = SimpleNamespace(tokenizer=tokenizer, encode=encode)
+    backend.batch_size = 2
+    backend.info = ModelInfo("generated", "fixture", 2, "passage: ", "query: ", 32, "test")
+    return backend, encoded
+
+
+def test_token_count_and_prefixed_inference_limits():
+    # The default CI environment does not install the optional Transformers package.
+    def tokenize(text, *, add_special_tokens, truncation, verbose=True):
+        assert add_special_tokens and not truncation and not verbose
+        return ["[CLS]", *text.split(), "[SEP]"]
+
+    backend, encoded = recording_backend(SimpleNamespace(encode=tokenize))
+    exact = "a " * 29  # 29 words + one prefix + two special tokens.
+    over = exact + "a"
+    assert backend.count_tokens(over) == 32
+    backend.embed_documents([exact])
+    backend.embed_query(exact)
+    with pytest.raises(ValueError, match="token limit"):
+        backend.embed_documents([exact, over])
+    with pytest.raises(ValueError, match="token limit"):
+        backend.embed_query(over)
+    assert encoded == ["passage: " + exact, "query: " + exact]
+
+
+def test_real_token_count_splits_without_false_inference_warning(tmp_path, caplog, monkeypatch):
+    transformers = pytest.importorskip("transformers")
+    # The first argument is vocab_file in Transformers 4 and vocab in 5.
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("[PAD]\n[UNK]\n[CLS]\n[SEP]\n[MASK]\na\n")
+    tokenizer = transformers.BertTokenizer(str(vocab), model_max_length=32)
+    assert tokenizer.convert_tokens_to_ids("a") == 5
+    # Transformers does not normally forward its warnings to pytest's root handler.
+    monkeypatch.setattr(logging.getLogger("transformers"), "propagate", True)
+    caplog.set_level(logging.WARNING, logger="transformers")
+    backend, encoded = recording_backend(tokenizer)
+    abstract = "a " * 100
+    assert backend.count_tokens(abstract) == 102
+    parts = split_passages("a", abstract, backend)
+    header = "Title: a\nAbstract: "
+    assert len(parts) > 1 and all(part.startswith(header) for part in parts)
+    assert "".join(part.removeprefix(header) for part in parts) == abstract
+    backend.embed_documents(parts)
+    assert encoded and all(backend.count_tokens(text) <= 32 for text in encoded)
+    with pytest.raises(ValueError, match="token limit"):
+        backend.embed_documents([abstract])
+    with pytest.raises(ValueError, match="token limit"):
+        backend.embed_query(abstract)
+    assert encoded == ["passage: " + part for part in parts]
+    assert "sequence length" not in caplog.text
+    # Positive control: the same tokenizer should still warn outside count_tokens.
+    tokenizer.encode(abstract, truncation=False, verbose=True)
+    assert "sequence length" in caplog.text
 
 
 def test_incremental_metadata_changes_removal_model_and_rollback(collection):
