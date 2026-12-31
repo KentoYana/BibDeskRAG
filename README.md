@@ -18,6 +18,8 @@ contextの既定の二段階検索と明示的な全添付本文検索は [検�
 
 保存済みTitle/Abstractベクトルから関連文献を探す機能は [類似論文検索](docs/similar-papers.md)、長文・Titleのみ・棄却の改善結果は [類似検索の改善評価](docs/similarity-improvements.md) を参照してください。
 
+[検索性能の基準測定](docs/search-benchmark.md) に、固定評価セットの検索品質と生成1,000件・10,000件での応答時間、ピークメモリを掲載しています。
+
 ## CLIの入口
 
 ```sh
@@ -480,6 +482,8 @@ codex mcp get bibdesk-rag
 ```
 
 This adds `bibdesk-rag` to Codex's MCP settings. If that name is already registered, inspect it with `codex mcp get bibdesk-rag` first. The executable path does not include a Homebrew version number and normally survives upgrades. Index maintenance uses the CLI; Codex receives nine read-only retrieval tools. See [index status and selective retry](docs/index-status-retry.md) for saved index metadata and targeted CLI re-extraction; [table cell provenance](docs/table-provenance.md) describes split cells and header settings. See [context scopes](docs/context-search.md) and the [fixed 40-query evaluation](docs/search-evaluation.md) for explicit whole-index context retrieval and its limits. [Similar papers](docs/similar-papers.md) uses saved title/abstract vectors without model loading. Its [improvement evaluation](docs/similarity-improvements.md) records title anchors, lexical fusion, abstention and held-out results.
+
+The [search performance baseline](docs/search-benchmark.md) reports fixed-set retrieval quality, latency and peak memory on 1,000 and 10,000 generated records.
 
 With either registration method, a displayed entry alone does not verify connectivity. Restart the MCP connection and try the search in a new chat. If needed, restart the Codex application or CLI session too. Codex launches the server; it does not need a persistent terminal process or `brew services` registration. See the [official MCP setup guide](https://learn.chatgpt.com/docs/extend/mcp).
 

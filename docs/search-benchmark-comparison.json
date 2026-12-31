@@ -1,0 +1,187 @@
+{
+  "commit": "bacae3d295d81382902b90c7985b2df8d754cdd5",
+  "scope": "Fixed generated corpora only. Rankings match exactly by query ID/seed. Independently recomputed positive-query metrics use absolute and relative tolerance 1e-12. Controls counted separately.",
+  "search": {
+    "reference_commit": "c387a6103c8a09add87463198786ecf542545386",
+    "stored_reference": "docs/search-evaluation-results.json",
+    "dataset_sha256": "2b65b97d6ad8a1158f3f23c2889461b29673f57b0443414c2b613299e0a3f98c",
+    "papers": 175,
+    "source_configuration_index_hashes_unchanged": true,
+    "modes": {
+      "current_default": {
+        "overall": {
+          "queries": 40,
+          "positive_queries": 35,
+          "negative_queries": 5,
+          "recall_at_10": 0.5428571428571428,
+          "mrr_at_10": 0.5428571428571428,
+          "correct_empty_queries": 5
+        },
+        "citation_checks": {
+          "fulltext": 23,
+          "metadata_only": 65
+        },
+        "stored_aggregates_and_citation_checks_match": true,
+        "exact_rankings_vs_release": 40,
+        "rankings_sha256": "43955ca632803e5a6bf9535f24296f35520ca05cce464a42c0980bd4f521caa9"
+      },
+      "current_fulltext": {
+        "overall": {
+          "queries": 40,
+          "positive_queries": 35,
+          "negative_queries": 5,
+          "recall_at_10": 0.8857142857142857,
+          "mrr_at_10": 0.8857142857142857,
+          "correct_empty_queries": 5
+        },
+        "citation_checks": {
+          "fulltext": 39,
+          "metadata_only": 0
+        },
+        "stored_aggregates_and_citation_checks_match": true,
+        "exact_rankings_vs_release": 40,
+        "rankings_sha256": "a6d7071d256515d966a81c4b91da8624a8124ac1d6458bb8ccd7bebc336b6b7a"
+      }
+    }
+  },
+  "similar": {
+    "stored_reference": "docs/similarity-improvement-results.json",
+    "model": {
+      "backend": "sentence-transformers/5.7.0;transformers/5.22.1;torch/2.15.0",
+      "dimensions": 384,
+      "max_tokens": 512,
+      "model": "intfloat/multilingual-e5-small",
+      "passage_prefix": "passage: ",
+      "preprocessing": "unicode-fields-whitespace-nfc-v1;character-split-v1;title-anchor-v2",
+      "query_prefix": "query: ",
+      "revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98"
+    },
+    "policy": "title-anchor-hybrid-v1",
+    "offline_network_guard": true,
+    "changed_sources_vs_reference": [
+      "src/bibdesk_rag/embeddings.py"
+    ],
+    "splits": {
+      "development": {
+        "dataset_sha256": "47fed5670f3a59a13707945413994c4962e1637dd895ef41e1a6fa62c9b1e68d",
+        "papers": 52,
+        "seeds": 40,
+        "gates": {
+          "long_wrong_top1": true,
+          "positive_query_coverage": true,
+          "no_related_abstention": true,
+          "ndcg_ge_legacy": true,
+          "title_only_ge_lexical": true,
+          "recall_retained": true,
+          "japanese_retained": true
+        },
+        "generated_source_and_index_unchanged": true,
+        "repeat_saved_queries_identical": true,
+        "methods": {
+          "legacy_max": {
+            "overall": {
+              "seeds": 40,
+              "positive_seeds": 36,
+              "no_related_controls": 4,
+              "recall_at_10": 0.6444444444444444,
+              "mrr_at_10": 0.7662037037037037,
+              "ndcg_at_10": 0.5535178453749287,
+              "controls_with_nonempty_results": 4
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 40,
+            "rankings_sha256": "70d88b5f2391939c04a63cf4accb9d6d43a2070f5a9582fade7495e918ab11ed"
+          },
+          "lexical_tf_idf": {
+            "overall": {
+              "seeds": 40,
+              "positive_seeds": 36,
+              "no_related_controls": 4,
+              "recall_at_10": 0.4388888888888889,
+              "mrr_at_10": 0.7916666666666666,
+              "ndcg_at_10": 0.40412632874180976,
+              "controls_with_nonempty_results": 4
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 40,
+            "rankings_sha256": "f04c496730ad010898e0dab2978d59286e5f55e0ffe72db1fdd039157e9c8702"
+          },
+          "title_anchor_hybrid": {
+            "overall": {
+              "seeds": 40,
+              "positive_seeds": 36,
+              "no_related_controls": 4,
+              "recall_at_10": 0.6277777777777778,
+              "mrr_at_10": 0.963888888888889,
+              "ndcg_at_10": 0.6652408185789985,
+              "controls_with_nonempty_results": 0
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 40,
+            "rankings_sha256": "9b2f1d847ccfbd03d4b649af6ab3bde0b4a6071f512e373f4264f1a0d78bf10a"
+          }
+        }
+      },
+      "holdout": {
+        "dataset_sha256": "cc11e32422b4d63ef8d8afc1f3c4ebee52373240e72c9d83e5cb555f5d94902f",
+        "papers": 52,
+        "seeds": 36,
+        "gates": {
+          "long_wrong_top1": true,
+          "positive_query_coverage": true,
+          "no_related_abstention": true,
+          "ndcg_ge_legacy": true,
+          "title_only_ge_lexical": true,
+          "recall_retained": true,
+          "japanese_retained": true
+        },
+        "generated_source_and_index_unchanged": true,
+        "repeat_saved_queries_identical": true,
+        "methods": {
+          "legacy_max": {
+            "overall": {
+              "seeds": 36,
+              "positive_seeds": 32,
+              "no_related_controls": 4,
+              "recall_at_10": 0.34375,
+              "mrr_at_10": 0.5208333333333334,
+              "ndcg_at_10": 0.3143866304286766,
+              "controls_with_nonempty_results": 4
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 36,
+            "rankings_sha256": "00892412cf7afec9ad75bb61c9b78ff65c111b63a3ffc824e3f874640a6c4df4"
+          },
+          "lexical_tf_idf": {
+            "overall": {
+              "seeds": 36,
+              "positive_seeds": 32,
+              "no_related_controls": 4,
+              "recall_at_10": 0.26875,
+              "mrr_at_10": 0.6070684523809524,
+              "ndcg_at_10": 0.31353616198202955,
+              "controls_with_nonempty_results": 4
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 36,
+            "rankings_sha256": "51b86b3d4e4d34a1857cabe894057e371a0de6a0e8183853f783e8e20fe8554c"
+          },
+          "title_anchor_hybrid": {
+            "overall": {
+              "seeds": 36,
+              "positive_seeds": 32,
+              "no_related_controls": 4,
+              "recall_at_10": 0.47500000000000003,
+              "mrr_at_10": 0.959375,
+              "ndcg_at_10": 0.6092571599945008,
+              "controls_with_nonempty_results": 0
+            },
+            "stored_metrics_match": true,
+            "exact_rankings_vs_reference": 36,
+            "rankings_sha256": "fb1f130c8b0167e2ac2461fedae3f1ec3c599ba8ccf52d8948ae5968b7bea58b"
+          }
+        }
+      }
+    }
+  }
+}
