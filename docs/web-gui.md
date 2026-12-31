@@ -33,6 +33,22 @@ bibdesk-rag --web-stop
 `bibdesk-rag --index update` を実行してください。GUIでは書誌・設定の編集、索引更新、
 モデル取得、OCR、回答生成を行いません。外部CDNやWebフォントは使用しません。
 
+## 1時間操作がないときの自動停止
+
+フォアグラウンドとバックグラウンドのどちらでも、起動後または最後の操作から
+1時間でサーバーは停止します。計時は設定ごとに独立し、同じ設定の全タブで共有します。
+タブやブラウザを閉じても計時は続きます。Skimや別の設定のサーバーは停止しません。
+
+検索・絞り込み、Similar Papers、SkimでのPDFやページの表示、新たな `--web-open` など、
+認証済みの有効な操作で時間を延長します。検索やSkimの起動中に自動停止することはなく、
+処理完了から改めて1時間を計ります。入力、スクロール、コピーなどの操作通知には
+空のJSONオブジェクトだけを送ります。通知に入力値・書誌情報・操作履歴は含めません。
+稼働確認、状態の自動取得、静的ファイルの読み込み、無効なリクエストでは延長しません。
+
+停止後、ブラウザから自動的に再起動することはありません。同じ設定で
+`bibdesk-rag --web-open=''` を実行して新しいタブを開いてください。
+起動時に `--temp PATH` を指定した場合は、再開時にも同じパスを指定します。
+
 ## 検索条件と結果
 
 KeywordのMetadata / Full text / BothはCLIのmetadata / fulltext / allと同じです。
@@ -126,6 +142,25 @@ Run `bibdesk-rag --setup` if unconfigured, then `bibdesk-rag --index update` wit
 the same configuration if the index is missing. The GUI never edits metadata,
 settings or indexes, downloads models, runs OCR or generates answers. It has no
 CDN, analytics, external font or Node runtime dependency.
+
+## Automatic shutdown after one hour of inactivity
+
+Foreground and background servers stop one hour after startup or the last
+activity. All tabs for the same configuration share a timer. Closing a tab or
+browser leaves the timer running. Shutdown leaves Skim and servers for other
+configurations running.
+
+Valid, authenticated actions reset the timer. These include searches, filters,
+Similar Papers, opening a PDF or page in Skim and running `--web-open` again.
+The server waits for active operations to finish, then allows another full hour.
+Activity notifications for typing, scrolling and copying send only an empty
+JSON object. They contain no input values, bibliography data or action history.
+Health checks, automatic status requests, static file requests and invalid
+requests do not extend the timeout.
+
+The browser never restarts the server automatically. Run
+`bibdesk-rag --web-open=''` with the same configuration to open a new tab.
+If you started with `--temp PATH`, supply the same path again.
 
 ## Search and results
 

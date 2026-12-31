@@ -206,7 +206,7 @@ def serve(config_path, *, port=None, no_browser=False, background=False):
             register()
         registered = True
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"Search GUI: {url}\nPress Ctrl+C to stop.", flush=True)
+        print(f"Search GUI: {url}\nStops after 1 hour of inactivity. Press Ctrl+C to stop now.", flush=True)
         if not no_browser:
             open_browser(url)
         try:

@@ -8,6 +8,8 @@
 
 - Open PDFs from the top of each search card in Skim. Full-text matches take
   priority and ambiguous results offer a choice of files.
+- Stop the GUI server after one hour of inactivity across tabs for a configuration.
+  Searches and Skim launches finish before the idle timer restarts.
 
 ## [0.7.0](https://github.com/KentoYana/BibDeskRAG/releases/tag/v0.7.0) — 2026-11-17
 
@@ -182,6 +184,8 @@
 
 - 検索結果カード上部からPDFをSkimで開けるようにしました。本文にヒットしたPDFを
   優先し、候補が複数ある場合はファイルを選べます。
+- 同じ設定の全タブで1時間操作がないとGUIサーバーを自動停止するようにしました。
+  検索やSkim起動の処理中は停止せず、処理完了後に改めて1時間を計ります。
 
 ## [0.7.0](https://github.com/KentoYana/BibDeskRAG/releases/tag/v0.7.0) — 2026-11-17（日本語）
 

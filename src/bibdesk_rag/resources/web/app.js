@@ -14,10 +14,32 @@ async function api(path, body) {
     response = await fetch(path, {method: "POST", cache: "no-store", credentials: "same-origin",
       headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf}, body: JSON.stringify(body)});
     data = await response.json();
-  } catch (_) { throw new Error("Could not reach the local search server. Check that it is running and retry."); }
+  } catch (_) {
+    throw new Error("Cannot reach the local search server. It stops after 1 hour of inactivity. Run bibdesk-rag --web-open='' with the same configuration to reopen it.");
+  }
   if (!response.ok) throw new Error(data.error || "The request failed. Please retry.");
   return data;
 }
+// Coalesce local-only interactions. No event data or periodic keepalive is sent.
+let lastSignal = -Infinity;
+let pendingSignal;
+function signalActivity() {
+  pendingSignal = undefined;
+  lastSignal = performance.now();
+  api("/api/activity", {}).catch(error => notice(error.message));
+}
+function localActivity(event) {
+  if (!event.isTrusted || pendingSignal !== undefined) return;
+  const delay = 1000 - (performance.now() - lastSignal);
+  if (delay <= 0) signalActivity();
+  else pendingSignal = setTimeout(signalActivity, delay);
+}
+for (const type of ["input", "change", "scroll", "copy"]) {
+  document.addEventListener(type, localActivity, {capture: true, passive: true});
+}
+document.addEventListener("click", event => {
+  if (event.target.closest("summary, a, .copy, button[aria-expanded]")) localActivity(event);
+});
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -115,7 +137,10 @@ function renderCard(card, mode) {
   node.append(element("p", [p.author, p.year, p.journal || p.booktitle].filter(Boolean).join(" · "), "byline"));
   node.append(element("p", [p.citekey, p.doi].filter(Boolean).join(" · "), "identifiers"));
   const actions = element("div", undefined, "actions");
-  actions.append(button("Copy citekey", () => copy(p.citekey)), button("Copy BibTeX", () => copy(p.bibtex)));
+  const copyKey = button("Copy citekey", () => copy(p.citekey));
+  const copyBib = button("Copy BibTeX", () => copy(p.bibtex));
+  copyKey.className = copyBib.className = "copy";
+  actions.append(copyKey, copyBib);
   if (card.doi_url && card.doi_url.startsWith("https://doi.org/10.")) {
     const link = element("a", "Open DOI", "doi-link"); link.href = card.doi_url;
     link.target = "_blank"; link.rel = "noopener noreferrer"; actions.append(link);

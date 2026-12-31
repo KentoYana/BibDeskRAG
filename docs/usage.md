@@ -42,6 +42,8 @@ bibdesk-rag --output citation > bibdesk-rag.bib
 設定・索引がない場合は `--setup` と `--index update` で準備してください。
 GUIは索引を変更せず、PDFはSkimで開きます。`--web` はCtrl+Cで終了し、
 `--web-open` で起動したバックグラウンドサーバーは同じ設定の `--web-stop` で終了します。
+どちらも同じ設定の全タブで1時間操作がないと自動停止します。再開には同じ設定で
+`bibdesk-rag --web-open=''` を実行してください。
 検索条件、ポート競合、ページ移動・Automation許可、欠損PDFについては
 [GUIガイド](web-gui.md#japanese)を参照してください。
 
@@ -261,8 +263,10 @@ Use `--web`, `--web-open QUERY` or `--web-stop` as a primary operation.
 `--web --port 8765 --no-browser` and `--temp PATH --web` are supported.
 Prepare missing configuration/indexes with `--setup` and `--index update` first.
 The GUI reads indexes without updating them and opens PDFs in Skim. Ctrl+C stops
-foreground `--web`; use the same configuration's `--web-stop` for a background
-server started by `--web-open`. See the [GUI guide](web-gui.md#english) for filters,
+foreground `--web`. Use the same configuration's `--web-stop` for a background
+server started by `--web-open`. Both stop after one hour of inactivity across all
+tabs for that configuration. Run `bibdesk-rag --web-open=''` with the same
+configuration to restart. See the [GUI guide](web-gui.md#english) for filters,
 port conflicts, missing PDFs and Skim page navigation/Automation permission.
 
 ## Interactive setup

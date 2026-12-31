@@ -246,9 +246,12 @@ bibdesk-rag --index status --format json
 ## ローカル検索GUI
 
 `bibdesk-rag --web` で英語の検索画面を開けます。
-既存索引を読み取り専用で検索し、結果カード上部の **Open in Skim** からPDFを開けます。Ctrl+Cで終了します。
+既存索引を読み取り専用で検索し、結果カード上部の **Open in Skim** からPDFを開けます。
 `--web-open='RecQ helicase'` はサーバーを起動・再利用して検索タブを開き、
 `--web-stop` は選択中の設定のサーバーを停止します。
+`--web` はCtrl+Cでも終了できます。どちらの起動方法でも、同じ設定の全タブで
+1時間操作がないとサーバーは自動停止します。再開するには同じ設定で
+`bibdesk-rag --web-open=''` を実行してください。
 起動、検索条件、ポート、Skim・Automation許可と未検証点は
 [ローカル検索GUIガイド](docs/web-gui.md#japanese)を参照してください。
 
@@ -551,8 +554,11 @@ Bibliography/text and vectors share the same SQLite and `--index` actions. Only 
 
 `bibdesk-rag --web` opens the English-only, read-only search GUI. Use **Open in
 Skim** at the top of a result card to open a PDF. Ctrl+C stops the foreground server.
-`--web-open='RecQ helicase'` starts/reuses the configuration's server and opens a
-search tab; `--web-stop` stops it. See the [GUI guide](docs/web-gui.md#english)
+`--web-open='RecQ helicase'` starts or reuses the selected configuration's server
+and opens a search tab. `--web-stop` stops that server. Both foreground and
+background servers stop after one hour of inactivity across all tabs for that
+configuration. Run `bibdesk-rag --web-open=''` with the same configuration to
+restart. See the [GUI guide](docs/web-gui.md#english)
 for filters, ports, Skim, Automation permissions and verification limits.
 
 ## Search coverage and data handling

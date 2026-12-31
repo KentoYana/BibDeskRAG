@@ -133,7 +133,8 @@ def test_api_auth_xss_assets_and_readonly_hashes(web_library):
         assert "Access-Control-Allow-Origin" not in headers
         assert request(server, app, "/api/paper", {"citekey": "One"})[0] == 200
         assert request(server, app, "/api/status")[0] == 200
-        for route in ("/api/attachments/1/open", "/api/search", "/api/paper", "/api/status", "/api/initial"):
+        for route in ("/api/attachments/1/open", "/api/search", "/api/paper", "/api/status",
+                      "/api/initial", "/api/activity"):
             for headers in ({"Origin": "https://evil.example"}, {"Origin": None},
                             {"X-CSRF-Token": None}, {"Host": f"evil.example:{server.server_port}"}):
                 assert request(server, app, route, headers=headers)[0] == 403
@@ -147,6 +148,78 @@ def test_api_auth_xss_assets_and_readonly_hashes(web_library):
     assert before == {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     js = files("bibdesk_rag").joinpath("resources/web/app.js").read_text()
     assert "innerHTML" not in js and "localStorage" not in js and "eval(" not in js
+
+
+def test_only_authenticated_user_actions_renew_shared_deadline(web_library, monkeypatch):
+    path, config = web_library
+    app = web.WebApp(config, path)
+    now = 0
+    monkeypatch.setattr(web.LocalServer, "clock", staticmethod(lambda: now))
+    monkeypatch.setattr(app, "similar", lambda body: {"papers": []})
+    with running(app) as server:
+        assert server._deadline == 3600
+        now = 3599
+        # Separate tab loads and automatic or invalid requests cannot keep it alive.
+        for asset in ("/", "/", "/app.js", "/app.css"):
+            assert request(server, app, asset, method="GET")[0] == 200
+        assert request(server, app, "/internal/health", internal=True)[0] == 200
+        assert request(server, app, "/api/status")[0] == 200
+        assert request(server, app, "/api/activity", {"query": "private"})[0] != 200
+        assert request(server, app, "/api/activity", headers={"X-CSRF-Token": "bad"})[0] == 403
+        assert request(server, app, "/api/search", {"top": 0})[0] == 400
+        assert request(server, app, "/api/attachments/1/open", {"page": -1})[0] == 400
+        assert request(server, app, "/internal/initial", {"query": 1}, internal=True)[0] == 400
+        assert server._deadline == 3600
+        # Alternate independent HTTP connections, each just inside the previous deadline.
+        for route, body in [
+            ("/api/activity", {}),
+            ("/api/search", {"query": "RecQ", "scope": "metadata", "year": "2026"}),
+            ("/api/similar", {"citekey": "One"}),
+            ("/internal/initial", {"query": ""}),
+        ]:
+            assert request(server, app, route, body, internal=route.startswith("/internal/"))[0] == 200
+            assert server._deadline == now + 3600
+            now += 3599
+
+
+@pytest.mark.parametrize("action", ["search", "open_attachment"])
+def test_inflight_action_gets_full_hour_from_completion(web_library, monkeypatch, action):
+    path, config = web_library
+    app = web.WebApp(config, path)
+    now = 0
+    monkeypatch.setattr(web.LocalServer, "clock", staticmethod(lambda: now))
+    entered, release = threading.Event(), threading.Event()
+
+    def slow_operation(*args):
+        entered.set()
+        assert release.wait(timeout=5)
+        return {}
+
+    monkeypatch.setattr(app, action, slow_operation)
+    route, body = (("/api/search", {"query": "RecQ"}) if action == "search"
+                   else ("/api/attachments/1/open", {"page": 2}))
+    with running(app) as server, ThreadPoolExecutor(max_workers=1) as pool:
+        now = 3599.9
+        response = pool.submit(request, server, app, route, body)
+        try:
+            assert entered.wait(timeout=5)
+            now = 8000
+            server.service_actions()
+            assert not server._stopping
+            assert request(server, app, "/api/activity")[0] == 200
+            now = 12000
+            server.service_actions()
+            assert not server._stopping
+        finally:
+            release.set()
+        assert response.result(timeout=5)[0] == 200
+        assert server._deadline == 15600
+        now = 15600
+        # Expiry wins even if the next serve_forever poll has not run yet.
+        with pytest.raises(web.ServerStopping):
+            server.run_action(lambda: pytest.fail("late operation ran"))
+        server.service_actions()
+        assert server._stopping
 
 
 def test_attachment_membership_and_hit_target(web_library, monkeypatch):
@@ -486,4 +559,114 @@ def test_missing_configuration_and_index_provide_setup_guidance(web_library, cap
     assert cli.main(["--temp", str(path), "--web"]) == 1
     assert "--index update" in capsys.readouterr().err
     assert not config.database.exists()
+
+
+@pytest.fixture
+def start_gui_server(monkeypatch):
+    """Run the normal registration and cleanup paths with a replaceable clock."""
+    from queue import Queue
+
+    ready = Queue()
+    serve_forever = web.LocalServer.serve_forever
+
+    def signal_ready(server, **kwargs):
+        ready.put(server)  # Runtime registration has completed.
+        serve_forever(server, **kwargs)
+
+    monkeypatch.setattr(web.LocalServer, "serve_forever", signal_ready)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        running = []
+
+        def start(path, *, background=False):
+            worker = pool.submit(web_runtime.serve, path, port=0, no_browser=True,
+                                 background=background)
+            server = ready.get(timeout=5)
+            running.append((server, worker))
+            return server, worker
+
+        try:
+            yield start
+        finally:
+            for server, worker in running:
+                if not worker.done():
+                    server.request_stop()
+                worker.result(timeout=5)
+
+
+def test_idle_cleanup_is_per_configuration_and_web_open_restarts(
+    web_library, monkeypatch, start_gui_server,
+):
+    path, config = web_library
+    other = path.with_name("second.toml")
+    other.write_bytes(path.read_bytes())
+    sources = [path, other, config.bib, config.database, config.bib.parent / "table.csv",
+               *config.bib.parent.glob("*.pdf")]
+    before = {p: hashlib.sha256(p.read_bytes()).digest() for p in sources}
+    first = web_runtime.Runtime(path, config)
+    second = web_runtime.Runtime(other, config)
+    now = 0
+    monkeypatch.setattr(web.LocalServer, "clock", staticmethod(lambda: now))
+    urls = []
+    monkeypatch.setattr(web_runtime, "open_browser", urls.append)
+    foreground, first_worker = start_gui_server(path)
+    with second.lock():  # The launcher normally holds this while the child registers.
+        background, second_worker = start_gui_server(other, background=True)
+    original, reused = first.read(), second.read()
+    assert web_runtime.alive(original) and web_runtime.alive(reused)
+
+    now = 3599
+    assert cli.main(["--temp", str(other), "--web-open="]) == 0
+    assert second.read() == reused
+    # No browser actually opens. The server must expire even without a tab-close event.
+    now = 3600
+    first_worker.result(timeout=5)
+    assert foreground.socket.fileno() == -1
+    assert first.read() is None and not first.lease_held()
+    assert second.lease_held() and web_runtime.alive(reused)
+
+    try:
+        assert cli.main(["--temp", str(path), "--web-open=restart"]) == 0
+        restarted = first.read()
+        assert web_runtime.alive(restarted) and restarted["instance"] != original["instance"]
+        assert len(urls) == 2
+        now = 7199
+        second_worker.result(timeout=5)
+        assert background.socket.fileno() == -1
+        assert second.read() is None and not second.lease_held()
+        assert web_runtime.alive(restarted)
+    finally:
+        assert cli.main(["--temp", str(path), "--web-stop"]) == 0
+    assert before == {p: hashlib.sha256(p.read_bytes()).digest() for p in sources}
+
+
+def test_manual_stop_crossing_idle_deadline_shuts_down_once(
+    web_library, monkeypatch, start_gui_server,
+):
+    path, config = web_library
+    runtime = web_runtime.Runtime(path, config)
+    now = 0
+    monkeypatch.setattr(web.LocalServer, "clock", staticmethod(lambda: now))
+    entered, release = threading.Event(), threading.Event()
+    shutdown = web.LocalServer.shutdown
+    calls = []
+
+    def pause_shutdown(server):
+        calls.append(server)
+        entered.set()
+        release.wait(timeout=5)
+        shutdown(server)
+
+    monkeypatch.setattr(web.LocalServer, "shutdown", pause_shutdown)
+    server, worker = start_gui_server(path)
+    try:
+        now = 3599
+        assert web_runtime.call(runtime.read(), "stop", {}) == {"stopping": True}
+        assert entered.wait(timeout=5)
+        now = 3600
+        server.service_actions()  # Check expiry before the manual shutdown completes.
+    finally:
+        release.set()
+    worker.result(timeout=5)
+    assert calls == [server]
+    assert runtime.read() is None and not runtime.lease_held()
 

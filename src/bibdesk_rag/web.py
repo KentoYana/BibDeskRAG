@@ -25,6 +25,11 @@ from .similarity import SimilarPapersError, similar_papers
 from . import skim
 
 MAX_BODY = 32768
+IDLE_TIMEOUT = 3600
+
+
+class ServerStopping(Exception):
+    """An operation arrived after the server stopped accepting new work."""
 
 
 def search_arguments(body: dict) -> argparse.Namespace:
@@ -201,10 +206,51 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads = False
     block_on_close = True
     request_queue_size = 8
+    clock = staticmethod(time.monotonic)
 
     def __init__(self, address, handler):
         self.slots = threading.BoundedSemaphore(4)
+        self._activity_lock = threading.Lock()
+        self._active = 0
+        self._stopping = False
+        self._deadline = self.clock() + IDLE_TIMEOUT
         super().__init__(address, handler)
+
+    def _expired(self):
+        # Called under the same lock used to admit new operations.
+        return not self._active and self.clock() >= self._deadline
+
+    def run_action(self, operation=None, *args):
+        """Protect in-flight work and renew only on success or a client-only action."""
+        with self._activity_lock:
+            if self._stopping or self._expired():
+                raise ServerStopping
+            if operation is None:
+                self._deadline = self.clock() + IDLE_TIMEOUT
+                return {}
+            self._active += 1
+        completed = False
+        try:
+            result = operation(*args)
+            completed = True
+            return result
+        finally:
+            with self._activity_lock:
+                self._active -= 1
+                if completed:
+                    self._deadline = self.clock() + IDLE_TIMEOUT
+
+    def request_stop(self, *, only_if_idle=False):
+        with self._activity_lock:
+            if self._stopping or (only_if_idle and not self._expired()):
+                return
+            self._stopping = True
+        # shutdown() waits for serve_forever(), so never call it on the serving thread.
+        threading.Thread(target=self.shutdown, daemon=True).start()
+
+    def service_actions(self):
+        # The existing serve_forever poll also runs when every tab is closed.
+        self.request_stop(only_if_idle=True)
 
     def server_bind(self):
         # HTTPServer normally reverse-resolves the bound address with getfqdn.
@@ -320,25 +366,30 @@ def handler_for(app: WebApp):
                 if internal:
                     result = self.internal(body)
                 elif self.path == "/api/search":
-                    result = app.search(body)
+                    result = self.server.run_action(app.search, body)
                 elif self.path == "/api/similar":
-                    result = app.similar(body)
+                    result = self.server.run_action(app.similar, body)
+                elif self.path == "/api/activity" and not body:
+                    result = self.server.run_action()
                 elif self.path == "/api/status" and not body:
                     result = app.info()
                 elif self.path == "/api/initial" and body.keys() == {"request_id"}:
                     result = app.consume_request(body["request_id"])
                 elif match := re.fullmatch(r"/api/attachments/([1-9]\d{0,9})/open", self.path):
-                    result = app.open_attachment(int(match[1]), body)
+                    result = self.server.run_action(app.open_attachment, int(match[1]), body)
                 elif self.path == "/api/paper" and body.keys() == {"citekey"}:
                     key = body["citekey"]
                     if not isinstance(key, str) or not 0 < len(key) <= 2000:
                         raise ValueError("citekey must be a nonempty string of at most 2000 characters.")
                     with app.database() as db:
-                        result = SQLiteSearch(db).get_paper(key)
+                        result = self.server.run_action(SQLiteSearch(db).get_paper, key)
                 else:
                     self.reply(404, {"error": "Unknown API operation."})
                     return
                 self.reply(200, result)
+            except ServerStopping:
+                self.reply(503, {"error": "Search GUI stopped. Run bibdesk-rag --web-open='' "
+                                          "with the same configuration to reopen it."})
             except SimilarPapersError as exc:
                 self.reply(400, {"error": str(exc), "error_code": exc.code})
             except (ValueError, UnicodeError) as exc:
@@ -354,9 +405,9 @@ def handler_for(app: WebApp):
             if self.path == "/internal/health" and not body:
                 return {"instance": app.instance, "config": str(app.config_path)}
             if self.path == "/internal/initial" and body.keys() == {"query"}:
-                return app.initial_request(body["query"])
+                return self.server.run_action(app.initial_request, body["query"])
             if self.path == "/internal/stop" and not body:
-                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                self.server.request_stop()
                 return {"stopping": True}
             raise ValueError("Unknown internal operation.")
 

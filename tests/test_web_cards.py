@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 
-# Record requests without opening a server or waiting for real time.
+# Record requests and timers without opening a server or waiting for real time.
 DOM = r"""
 import assert from "node:assert/strict";
 class Element {
@@ -22,16 +22,21 @@ class Element {
     await this.listeners.click();
   }
 }
+const listeners = {};
 const document = {
   createElement: tag => new Element(tag),
   querySelector: () => ({content: "token"}),
   getElementById: () => new Element("input"),
-  addEventListener() {},
+  addEventListener(type, callback) { listeners[type] = callback; },
 };
 const location = {hash: ""};
-const setTimeout = () => {};
+let now = 0;
+const performance = {now: () => now};
+const timers = [];
+const setTimeout = (fn, delay) => timers.push({fn, delay});
 const requests = [];
 async function fetch(path, options) {
+  if (path === "/api/activity") assert.equal(options.headers["X-CSRF-Token"], "token");
   if (path !== "/api/status") requests.push([path, options.method, JSON.parse(options.body)]);
   return {ok: true, json: async () => ({status: {counts: {}, settings: {}}})};
 }
@@ -96,12 +101,39 @@ await expectOpen(fallback[0], 2);
 """
 
 
-def test_card_skim_actions():
+ACTIVITY_CHECKS = r"""
+const event = {isTrusted: true, target: {value: "private", closest: () => true}};
+const signal = ["/api/activity", "POST", {}];
+listeners.input({...event, isTrusted: false});
+assert.deepEqual(requests, []); // Neither startup nor synthetic events signal activity.
+assert.deepEqual(timers, []);
+listeners.input(event);
+assert.deepEqual(requests.splice(0), [signal]);
+now = 100;
+for (let i = 0; i < 100; i++) listeners.scroll(event);
+assert.deepEqual(requests, []);
+assert.equal(timers.length, 1);
+const trailing = timers.pop();
+assert.equal(trailing.delay, 900);
+now = 1000;
+trailing.fn();
+assert.deepEqual(requests.splice(0), [signal]);
+for (const type of ["change", "copy", "click", "scroll"]) {
+  now += 5000;
+  listeners[type](event);
+  assert.deepEqual(requests.splice(0), [signal]);
+}
+assert.deepEqual(timers, []); // No periodic keepalive.
+"""
+
+
+@pytest.mark.parametrize("checks", [CARD_CHECKS, ACTIVITY_CHECKS], ids=["skim", "activity"])
+def test_gui_actions(checks):
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js unavailable for GUI test")
     script = files("bibdesk_rag").joinpath("resources/web/app.js").read_text(encoding="utf-8")
     subprocess.run(
         [node, "--input-type=module", "-"],
-        input="\n".join((DOM, script, CARD_CHECKS)), encoding="utf-8", timeout=10, check=True,
+        input="\n".join((DOM, script, checks)), encoding="utf-8", timeout=10, check=True,
     )

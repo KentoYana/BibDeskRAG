@@ -176,11 +176,16 @@ LOCAL SEARCH GUI
       Read-only English GUI at 127.0.0.1. Ctrl+C stops the server. Try port 8765
       then a free port by default; an explicitly occupied port is an error.
   --web-open QUERY
-      Start/reuse this config's background server and open an independent search
-      tab. Use --web-open='-query' for leading hyphens; an empty query opens a form.
+      Reuse this config's server or start one in the background. Open a new tab.
+      Use --web-open='-query' for leading hyphens. An empty query opens a form.
   --web-stop
       Request graceful shutdown of this config's authenticated server only.
   --temp PATH applies to all three operations. Settings are pinned at startup.
+  Both foreground and background servers stop after 1 hour of inactivity across
+  all tabs for this configuration. Searches and Skim launches finish before the
+  timer restarts. Typing, scrolling, copying and --web-open also reset the timer.
+  Health and status checks do not. After shutdown, run bibdesk-rag --web-open=''
+  with the same configuration to restart.
   Configure/index first using --setup and --index update; the GUI never does so.
   Keyword scopes and filters match the CLI; semantic search uses title/abstract
   only, with Results (1..100). Full-text Results limits hits, not unique papers.

@@ -34,9 +34,11 @@ def parser() -> argparse.ArgumentParser:
     choice.add_argument("--setup", action=Once, nargs=0, const=True,
                         help="Interactively configure a library and local Codex connection")
     choice.add_argument("--web", action=Once, nargs=0, const=True,
-                        help="Serve the read-only search GUI on localhost; Ctrl+C to stop")
+                        help="Serve the read-only search GUI on localhost\n"
+                             "Stops on Ctrl+C or after 1 hour of inactivity")
     choice.add_argument("--web-open", action=Once, metavar="QUERY",
-                        help="Open a new search GUI tab; start a local server if needed")
+                        help="Open a search tab and start the server if needed\n"
+                             "Resets the shared 1-hour idle timer")
     choice.add_argument("--web-stop", action=Once, nargs=0, const=True,
                         help="Stop the selected configuration's search GUI server")
     web = p.add_argument_group("Local search GUI")
