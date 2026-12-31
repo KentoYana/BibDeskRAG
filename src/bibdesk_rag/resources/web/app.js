@@ -42,6 +42,40 @@ async function openPDF(id, page) {
   const result = await api(`/api/attachments/${id}/open`, page ? {page} : {});
   notice(result.message);
 }
+function addSkimAction(actions, card) {
+  const pdfs = card.attachments.filter(a => a.can_open);
+  if (!pdfs.length) return;
+  const hitIds = new Set(card.hits.filter(h => h.source_type === "pdf").map(h => h.attachment_id));
+  const matches = pdfs.filter(a => hitIds.has(a.attachment_id));
+  const candidates = matches.length ? matches : pdfs;
+  // If the matching file is missing, never silently open a different attachment.
+  const missingMatch = hitIds.size > 0 && !matches.length;
+  if (candidates.length === 1 && !missingMatch) {
+    const pdf = candidates[0];
+    const open = button("Open in Skim", () => openPDF(pdf.attachment_id));
+    open.title = pdf.name;
+    actions.append(open);
+    return;
+  }
+
+  const toggle = element("button", "Open in Skim");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  const choices = element("div", undefined, "skim-choices");
+  choices.hidden = true;
+  choices.append(element("span", missingMatch
+    ? "Matching PDF unavailable. Choose another PDF:" : "Choose a PDF:"));
+  const names = new Set(candidates.map(a => a.name));
+  for (const pdf of candidates) {
+    const label = names.size === candidates.length ? pdf.name : pdf.file_path;
+    choices.append(button(label, () => openPDF(pdf.attachment_id)));
+  }
+  toggle.addEventListener("click", () => {
+    choices.hidden = !choices.hidden;
+    toggle.setAttribute("aria-expanded", String(!choices.hidden));
+  });
+  actions.append(toggle, choices);
+}
 function updateControls() {
   const semantic = $("mode").value === "semantic";
   const scope = $("scope").value;
@@ -89,6 +123,7 @@ function renderCard(card, mode) {
   const similar = button("Similar Papers", () => findSimilar(p.citekey));
   similar.title = "Find related Title/Abstract records using saved similarities.";
   actions.append(similar);
+  addSkimAction(actions, card);
   node.append(actions);
   for (const hit of card.hits) {
     const kind = (mode === "semantic" || mode === "similar") ? "Metadata similarity" : hit.source_type === "metadata" ? "Metadata match" : "Full-text match";

@@ -184,7 +184,8 @@ LOCAL SEARCH GUI
   Configure/index first using --setup and --index update; the GUI never does so.
   Keyword scopes and filters match the CLI; semantic search uses title/abstract
   only, with Results (1..100). Full-text Results limits hits, not unique papers.
-  Skim on macOS is required to open PDFs. Physical pages start at 1. Page jumps
+  Open in Skim at the top of a card opens the matching PDF or lets you choose
+  a file. Skim on macOS is required. Physical pages start at 1. Page jumps
   use fixed AppleScript with data arguments and may require Automation permission.
   Missing PDFs must be fixed in BibDesk, then reindexed. PDFs are never served
   over HTTP. No model downloads, OCR, source editing or answer generation occurs.

@@ -59,6 +59,13 @@ Copy citekey / Copy BibTeXはクリップボードへコピーし、Open DOIだ�
 
 ## Skim
 
+Keywordの全範囲、Semantic、Similar Papersの各カード上部に、開けるPDFがあるときだけ
+**Open in Skim** が表示されます。本文にヒットしたPDFを優先し、候補が1件なら直接開きます。
+複数ならボタンを押してファイル名から選びます。同名の場合はパスを表示します。
+ヒットしたPDFがすべて欠損している場合は、別のPDFが1件でも選択を求めます。
+キーボードではTabで移動し、Enterまたはスペースで操作できます。
+**Attachments** では個々の添付を選べます。抜粋の **Open page N in Skim** は該当ページを開きます。
+
 PDFはブラウザへ配信せず、macOSのSkimで開きます。Skimが必要です。
 登録済み添付IDだけをPOSTで受け取り、選択ライブラリの通常のPDFファイルを
 `/usr/bin/open -a Skim` の引数配列で開きます。欠損・非PDF・不正IDは拒否します。
@@ -145,6 +152,14 @@ history. Initial searches live in memory for 60 seconds; a one-use opaque fragme
 ID is removed by the page before consumption. Expired requests leave a usable form.
 
 ## Skim
+
+In every Keyword scope, Semantic and Similar Papers, **Open in Skim** appears at
+the top of a card only when a PDF is available. Full-text PDF matches take
+priority. A single candidate opens directly. For several candidates, choose a
+filename (paths distinguish duplicate names). If all matching PDFs are missing,
+you must explicitly select any alternative. Use Tab to move between buttons
+and Enter or Space to activate them. **Attachments** still lists individual
+files. Use **Open page N in Skim** on an excerpt to jump to that page.
 
 macOS and Skim are required for opening PDFs. The browser POSTs a registered
 attachment ID and optional positive physical PDF page number; the server opens

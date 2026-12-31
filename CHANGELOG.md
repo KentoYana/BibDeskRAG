@@ -4,6 +4,11 @@
 
 # Changelog
 
+## Unreleased
+
+- Open PDFs from the top of each search card in Skim. Full-text matches take
+  priority and ambiguous results offer a choice of files.
+
 ## [0.7.0](https://github.com/KentoYana/BibDeskRAG/releases/tag/v0.7.0) — 2026-11-17
 
 - Address Similar Papers boilerplate, title-only ranking and unsupported recommendations
@@ -172,6 +177,11 @@
 <a id="japanese"></a>
 
 # 変更履歴
+
+## 未リリース
+
+- 検索結果カード上部からPDFをSkimで開けるようにしました。本文にヒットしたPDFを
+  優先し、候補が複数ある場合はファイルを選べます。
 
 ## [0.7.0](https://github.com/KentoYana/BibDeskRAG/releases/tag/v0.7.0) — 2026-11-17（日本語）
 

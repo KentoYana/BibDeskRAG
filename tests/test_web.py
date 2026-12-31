@@ -155,6 +155,10 @@ def test_attachment_membership_and_hit_target(web_library, monkeypatch):
     result = app.search({"query": "RecQ", "scope": "fulltext"})
     card = result["papers"][0]
     assert len(card["attachments"]) == 4
+    assert {a["name"] for a in card["attachments"] if a["can_open"]} == {
+        "論文 ' $() ` test.pdf", "supplement.pdf",
+    }
+    assert any(hit["source_type"] == "pdf" for hit in card["hits"])
     calls = []
     monkeypatch.setattr(skim, "open_pdf", lambda path, page: calls.append((path, page)) or {"opened": True})
     for hit in card["hits"]:
