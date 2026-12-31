@@ -2,8 +2,11 @@
 from contextlib import closing
 import hashlib
 import json
+from pathlib import Path
+import zipfile
 
 import pytest
+from pypdf import PdfWriter
 
 from bibdesk_rag import cli, indexer
 from bibdesk_rag.cli_arguments import parse_args
@@ -18,6 +21,74 @@ from test_mcp import initialize, tool
 
 def hashes(paths):
     return {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+
+
+def test_extraction_diagnostics_and_saved_states(tmp_path, capsys):
+    """Reproduce the status, check and retry example in docs/index-status-retry.md."""
+    source = tmp_path / 'sources'
+    source.mkdir()
+    table = b'name,value\nA,1\n'
+    for name, data in {
+        'ok.csv': table, 'empty.csv': b'', 'large.csv': b'a' * 8100,
+        'broken.pdf': b'not a PDF', 'note.txt': b'text', 'image.jpg': b'jpg',
+    }.items():
+        (source / name).write_bytes(data)
+    for name in ('blank.pdf', 'locked.pdf'):
+        writer = PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        if name == 'locked.pdf':
+            writer.encrypt('fixture')
+        writer.write(source / name)
+    with zipfile.ZipFile(source / 'mixed.zip', 'w') as archive:
+        archive.writestr('data.csv', table)
+        archive.writestr('note.txt', 'unsupported')
+    with zipfile.ZipFile(source / 'unsafe.zip', 'w') as archive:
+        archive.writestr('data.csv', table)
+        archive.writestr('../outside.csv', table)
+
+    expected = {
+        'ok.csv': 'ok', 'image.jpg': 'excluded', 'note.txt': 'unsupported',
+        'blank.pdf': 'no_text', 'empty.csv': 'no_text', 'locked.pdf': 'encrypted',
+        'mixed.zip': 'partial', 'unsafe.zip': 'error', 'missing.pdf': 'error',
+        'broken.pdf': 'error', 'large.csv': 'error',
+    }
+    bib = source / 'generated.bib'
+    bib.write_text(''.join(
+        f'@article{{{Path(name).stem},title={{Fixture}},Bdsk-File-1={{{name}}}}}\n'
+        for name in expected))
+    config = tmp_path / 'app/config.toml'
+    config.parent.mkdir()
+    config.write_text(f'bib = {json.dumps(str(bib))}\ndatabase = "index.sqlite3"\n'
+                      '[extraction]\nmax_file_bytes = 8000\n')
+    before = hashes([config, *source.iterdir()])
+
+    def run(*args):
+        assert cli.main(['--temp', str(config), *args, '--format', 'json']) == 0
+        return json.loads(capsys.readouterr().out)
+
+    first = run('--index', 'update')
+    remaining = {'error': 4, 'no_text': 2, 'partial': 1, 'unsupported': 1, 'encrypted': 1}
+    assert first['remaining_issues'] == remaining
+    assert first['new_issues'] == 9
+    assert run('--index', 'status')['extraction_status'] == {**remaining, 'ok': 1, 'excluded': 1}
+    check = run('--index', 'check')
+    assert check['ok'] and not check['issues']
+    assert {Path(row['path']).name: row['extraction_status'] for row in check['extraction_failures']} == {
+        name: state for name, state in expected.items() if state not in {'ok', 'excluded', 'unsupported'}
+    }
+    mixed, = run('--paper', 'attachments', 'mixed')
+    assert [m['status'] for m in mixed['members']] == ['ok', 'unsupported']
+    for options in ([], ['--verify-hashes']):
+        report = run('--index', 'update', *options)
+        assert report['remaining_issues'] == remaining
+        assert report['files_extracted'] == 0
+        assert {Path(e['path']).name for e in report['errors']} == {'missing.pdf', 'large.csv'}
+    retry = run('--index', 'update', '--retry-status', 'error', '--retry-status', 'partial')
+    assert retry['retry'] == {'selected': 5, 'attempted': 5}
+    assert retry['files_extracted'] == 3
+    assert retry['resolved_issues'] == 0 and retry['remaining_issues'] == remaining
+    assert before == hashes([config, *source.iterdir()])
+    assert not (tmp_path / 'outside.csv').exists()
 
 
 @pytest.fixture

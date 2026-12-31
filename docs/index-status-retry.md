@@ -15,7 +15,44 @@ MCPは現在の原本を読まず、`freshness: "unverified"`（鮮度未確認�
 `last_successful_update` は保存済みのUnix時刻（秒の文字列）です。成功した更新は
 全添付の抽出成功を意味せず、残存する問題は状態別件数で確認します。
 
-失敗した同一内容の添付を再試行する例:
+### 抽出エラーの切り分け
+
+同じ設定で次の順に確認します。いずれも索引を更新しません。個人の索引を
+代理で診断する場合は、事前に利用者の明示的な許可を得てください。
+
+1. `bibdesk-rag --index status --format json` の `extraction_status` で、保存済みの
+   添付件数を状態別に確認します。複数文献からの同一パスの参照は1件です。
+2. `bibdesk-rag --paper attachments Example2025 --format json` で対象文献の
+   `attachment_id`、`extraction_status`、`error_message`、ZIPなら `members` を確認します。
+   リンク解決や読み取り前に失敗した場合、以前のメンバー情報が残ることがあります。
+3. 整合性を疑う場合は `bibdesk-rag --index check --format json` を使います。
+   FTS検査はDBをメモリに複製します。`ok` と `issues` はDB・FTS・意味索引の検査結果です。
+   `ok: true` でも `extraction_failures` に添付が残ることがあります。この一覧は
+   `ok`、`excluded`、`unsupported` を除き、更新結果の `remaining_issues` は
+   `unsupported` を含みます。
+
+| 状態・診断の例 | 判断と対処 |
+|---|---|
+| `ok` / `excluded` | 対応範囲の抽出成功 / 画像・動画の意図的な除外。通常は再試行不要です。 |
+| `unsupported` | 未対応の拡張子や入れ子ZIPです。[対応形式](file-formats.md)を確認し、対応追加まで同じ条件での再試行を避けます。 |
+| `encrypted` | 空パスワードで開けないPDFです。書誌情報を使い、閲覧権限のある原本で確認します。暗号化されたZIPメンバーは外側の `error` になり得ます。 |
+| `no_text` | 空表・空白ページ・画像主体のPDF・全ページの抽出例外など。ページ別診断を確認し、スキャン画像と断定しません。OCRは自動実行しません。 |
+| `partial` | 抽出できた範囲だけが検索対象です。PDFのページ、ZIP内の失敗箇所を確認します。DOC・XLS・iWorkは仕様上、正常に読めても部分抽出です。 |
+| `error` と欠損・参照解決・アクセス失敗 | BibDeskでリンク先とアクセス可否を確認します。`.unresolved-*` は診断用の仮パスです。参照を自動修正せず、利用可能になってから差分更新します。 |
+| `error` / `partial` と容量・チャンク数・展開量・圧縮率の上限 | 診断と設定値を照合します。危険なパス、重複名、シンボリックリンクの拒否も保護動作です。強制展開や一律の上限緩和は避けます。 |
+| 読み取り可能な対応形式で解析例外 | ファイルの構造・文字コード、対応範囲、解析ライブラリの版を確認します。正常な生成データで再現する失敗や版間の退行は不具合候補です。 |
+
+PDFのフォント定義の競合やストリーム処理上限はページ別の診断にも現れます。
+端末の `Parser diagnostics` はログ件数です。添付件数には加算しません。
+索引更新自体が中断した場合は、先に設定・整合性・処理中の原本変更を確認します。
+ロールバック後の保存状態は前回成功時のものです。報告にはバージョン、形式、
+匿名化した診断と最小の生成例を使い、パスや本文を含むJSONをそのまま共有しません。
+
+### 再試行の判断
+
+原因の解消や抽出処理の修正後に、同じ内容でも再抽出したい添付を選びます。
+以下の `update` は派生索引に書き込む明示操作です。リンク切れは通常 `error` で、
+`--retry-status missing` は指定できません。
 
 ```sh
 bibdesk-rag --paper attachments Example2025 --format json
@@ -46,6 +83,17 @@ JSONの `errors` は今回記録した抽出診断、`new_issues` は以前に�
 その処理試行数で、抽出成功数ではありません。本文が取れない場合は添付情報の状態・
 診断を併せて確認してください。
 
+#### 生成した11件の添付での検証例
+
+[回帰テスト](../tests/test_index_status_retry.py)では `ok` と `excluded` が各1件、
+`error` 4件、`no_text` 2件、`encrypted`・`partial`・`unsupported` が各1件です。
+残件は9件、`check` の添付一覧は8件です。無変更で再更新すると、再利用により
+`errors` には欠損とサイズ超過の2件だけが残ります。`error` と `partial` をまとめて
+再試行すると5件を処理しますが、2件は抽出前に止まり、抽出器を呼ぶのは3件、
+解消は0件です。件数の減少だけで復旧を判断せず、対象の状態と必要な本文を確認します。
+
+### 検索時の出典
+
 `build_context` のJSONは、`index` に同じ索引情報、`search_scope` に実際の書誌候補と
 本文検索対象を返します。`fulltext_citekeys: null` は索引全体、配列は選択文献、空配列は
 対象なしです。`fulltext_scope: "not_searched"` は明示した書誌条件に候補がなかった
@@ -73,7 +121,45 @@ no saved generation return `null` until the next explicit successful update.
 string. A successful update can still contain extraction failures; inspect the
 state counts for remaining problems.
 
-Examples for retrying unchanged failed attachments:
+### Diagnosing extraction problems
+
+Use the same configuration for these read-only checks. Obtain explicit permission
+before diagnosing another person's local index.
+
+1. Run `bibdesk-rag --index status --format json`. The saved `extraction_status`
+   counts each attachment path once, even when several papers share it.
+2. Run `bibdesk-rag --paper attachments Example2025 --format json`. Inspect
+   `attachment_id`, `extraction_status`, `error_message` and ZIP `members`.
+   After a link or pre-read failure, the member list may describe an earlier version.
+3. If integrity is in doubt, run `bibdesk-rag --index check --format json`.
+   The FTS check copies the database into memory. The `ok` and `issues` fields
+   describe database, FTS and semantic index checks. Even with `ok: true`,
+   `extraction_failures` can list attachments. It omits `ok`, `excluded` and
+   `unsupported`. The update report's `remaining_issues` includes `unsupported`.
+
+| State or diagnostic | Interpretation and action |
+|---|---|
+| `ok` / `excluded` | Extraction succeeded within the supported scope, or an image/video was intentionally excluded. Usually no retry is needed. |
+| `unsupported` | Check [format support](file-formats.md). Retrying the same unsupported extension or nested ZIP will not add support. |
+| `encrypted` | A PDF requires a password. Use metadata and consult an authorized original. An encrypted ZIP entry can instead cause an outer `error`. |
+| `no_text` | Check for empty tables, blank pages, scans or page extraction exceptions. Read page diagnostics before assuming an image-only PDF. No OCR runs automatically. |
+| `partial` | Only extracted portions are searchable. Check individual pages and ZIP members. DOC, XLS and iWork extraction is partial by design. |
+| `error` with missing files, unresolved references or access failures | Check the link in BibDesk and verify availability and permissions. Treat `.unresolved-*` as a diagnostic placeholder. Leave links untouched and update once access is restored. |
+| `error` / `partial` with size, chunk, expansion or compression limits | Compare diagnostics with configured limits. Unsafe paths, duplicate names and symlinks also trigger protective refusals. Avoid forced unpacking or blanket limit increases. |
+| Parser exception on a readable supported file | Check structure, encoding, format limitations and parser versions. Investigate failures on valid generated fixtures and regressions between versions as potential defects. |
+
+PDF font conflicts and stream processing limits can appear in page diagnostics.
+The terminal's `Parser diagnostics` counts log messages. Keep that count separate
+from attachment totals. If the update itself aborts, check configuration, integrity
+and concurrent source changes first. Rollback preserves the last successful state.
+Report versions, format, sanitized diagnostics and a minimal generated example.
+Keep raw JSON containing paths or excerpts private.
+
+### When to retry
+
+After correcting a cause or fixing a parser, select unchanged attachments that
+need re-extraction. The following `update` commands write to the derived index.
+Broken links normally appear as `error`. The CLI does not accept `--retry-status missing`.
 
 ```sh
 bibdesk-rag --paper attachments Example2025 --format json
@@ -107,6 +193,17 @@ In JSON, `errors` contains extraction diagnostics recorded in this run;
 attachments but excluding `ok` and `excluded`. `retry.selected/attempted` counts
 targets and processing attempts, not successful extractions. Inspect attachment
 states and diagnostics when text is unavailable.
+
+**Generated example.** The [regression test](../tests/test_index_status_retry.py)
+uses 11 synthetic attachments. It records one each of `ok` and `excluded`, four
+`error`, two `no_text`, and one each of `encrypted`, `partial` and `unsupported`.
+Nine issues remain and `check` lists eight attachments. On an unchanged update,
+reuse leaves only two entries in `errors` for the missing and oversized files.
+Retrying `error` and `partial` selects five attachments. Two fail before extraction,
+three reach the extractor and none recover. Verify the target state and required
+text before declaring success.
+
+### Search provenance
 
 `build_context` JSON includes saved index information in `index` and actual
 metadata candidates and full-text scope in `search_scope`. A `null`
