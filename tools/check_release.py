@@ -15,6 +15,7 @@ from typing import BinaryIO
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+NOTICES_DIR = "packaging/homebrew/licenses"
 PRIVATE_PARTS = {
     ".git", ".local", ".codex", ".agents", ".build-wheels", ".brew-cache",
     "__pycache__", ".pytest_cache", ".ruff_cache", "config.toml",
@@ -81,7 +82,42 @@ def read_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
         return stream.read()
 
 
-def check_sdist(stream: BinaryIO, version: str) -> None:
+def locked_notices() -> dict[str, str]:
+    """Match the actual flat notice directory to the reviewed SHA256SUMS."""
+    directory = ROOT / NOTICES_DIR
+    sums = directory / "SHA256SUMS"
+    if directory.is_symlink() or sums.is_symlink() or not sums.is_file():
+        raise ValueError("Expected a regular notice SHA256SUMS file")
+    digests = {}
+    for path in directory.rglob("*.txt"):
+        if (path.parent != directory or path.is_symlink() or not path.is_file()
+                or path.stat().st_size == 0):
+            raise ValueError(f"Expected a regular, nonempty notice file: {path}")
+        with path.open("rb") as stream:
+            digests[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    # Derive the expected lines from local files, never from paths supplied by the manifest.
+    expected = sorted(f"{digest}  {name}" for name, digest in digests.items())
+    raw = sums.read_bytes()
+    if not expected or sorted(raw.decode("utf-8").splitlines()) != expected:
+        raise ValueError("Homebrew notices differ from the reviewed SHA256SUMS")
+    digests[sums.name] = hashlib.sha256(raw).hexdigest()
+    return digests
+
+
+def check_tar_hashes(archive: tarfile.TarFile, members: dict[str, tarfile.TarInfo],
+                     expected: dict[str, str], label: str) -> None:
+    if set(members) != set(expected):
+        raise ValueError(f"{label} members differ from the expected files")
+    # Follow tar order to avoid rewinding the compressed wheel bundle for each notice.
+    for name, member in members.items():
+        if not member.isfile():
+            raise ValueError(f"Expected a regular file: {name}")
+        with archive.extractfile(member) as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected[name]:
+                raise ValueError(f"{label} SHA-256 mismatch: {name}")
+
+
+def check_sdist(stream: BinaryIO, version: str, *, notices: dict[str, str] | None = None) -> None:
     """Inspect names, release metadata and notices without extracting any files."""
     stream.seek(0)
     with tarfile.open(fileobj=stream, mode="r:*") as archive:
@@ -103,6 +139,12 @@ def check_sdist(stream: BinaryIO, version: str) -> None:
             raise ValueError("sdist pyproject.toml does not match the requested release")
         runtime = f"{root}/src/bibdesk_rag/__init__.py"
         check_runtime_version(read_member(archive, members[runtime]), version)
+        # Formula generation can inspect older releases independently of this checkout.
+        if notices is not None:
+            prefix = f"{root}/{NOTICES_DIR}/"
+            files = {name.removeprefix(prefix): member for name, member in members.items()
+                     if name.startswith(prefix) and name.endswith((".txt", "/SHA256SUMS"))}
+            check_tar_hashes(archive, files, notices, "sdist notices")
 
 
 def check_wheel(path: Path, version: str) -> None:
@@ -120,22 +162,25 @@ def check_wheel(path: Path, version: str) -> None:
                 raise ValueError(f"Wheel is missing {name}")
 
 
-def check_backend_bundle(path: Path) -> None:
+def check_backend_bundle(path: Path, *, notices: dict[str, str] | None = None) -> None:
     lock_path = ROOT / "packaging/homebrew/build-resources.json"
     locked = json.loads(lock_path.read_text())
     expected = {"build-wheels/manifest.json": hashlib.sha256(lock_path.read_bytes()).hexdigest()}
     expected.update({"build-wheels/" + item["filename"]: item["sha256"]
                      for item in locked["resources"]})
-    expected.update({"build-wheels/licenses/" + item.name: hashlib.sha256(item.read_bytes()).hexdigest()
-                     for item in (ROOT / "packaging/homebrew/licenses").glob("*.txt")})
+    if notices is None:
+        notices = locked_notices()
+    for item in locked["resources"]:
+        if item.get("name") == "tokenizers":
+            notice = f"tokenizers-{item['version']}-components.txt"
+            if notice not in notices:
+                raise ValueError("Missing tokenizers component notices for this version")
+            lines = (ROOT / NOTICES_DIR / notice).read_text(encoding="utf-8").splitlines()
+            if lines[1:2] != [f"Wheel SHA-256  {item['sha256']}"]:
+                raise ValueError("Recheck component notices for the locked tokenizers wheel")
+    expected.update({"build-wheels/licenses/" + name: digest for name, digest in notices.items()})
     with tarfile.open(path) as archive:
-        members = tar_members(archive)
-        if set(members) != set(expected):
-            raise ValueError("Backend bundle members differ from the locked wheels/notices")
-        for name, digest in expected.items():
-            with archive.extractfile(members[name]) as stream:
-                if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                    raise ValueError(f"Backend bundle SHA-256 mismatch: {name}")
+        check_tar_hashes(archive, tar_members(archive), expected, "Backend bundle")
 
 
 def main() -> None:
@@ -156,10 +201,11 @@ def main() -> None:
             path = args.dist_dir / name
             if path.is_symlink() or not path.is_file():
                 raise ValueError(f"Expected a regular release file: {name}")
+        notices = locked_notices()
         with (args.dist_dir / names[0]).open("rb") as stream:
-            check_sdist(stream, version)
+            check_sdist(stream, version, notices=notices)
         check_wheel(args.dist_dir / names[1], version)
-        check_backend_bundle(args.dist_dir / names[2])
+        check_backend_bundle(args.dist_dir / names[2], notices=notices)
         lines = []
         for name in sorted(names):
             with (args.dist_dir / name).open("rb") as stream:

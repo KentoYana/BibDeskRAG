@@ -6,6 +6,9 @@
 
 ## Unreleased
 
+- Include supplemental license texts and all 127 listed tokenizers component
+  notices in the source and Homebrew distributions. Verify the notice checksums
+  in release checks and the Formula test.
 - Open PDFs from the top of each search card in Skim. Full-text matches take
   priority and ambiguous results offer a choice of files.
 - Stop the GUI server after one hour of inactivity across tabs for a configuration.
@@ -182,6 +185,8 @@
 
 ## 未リリース
 
+- 補足ライセンス本文とtokenizersの部品表127件に対応する通知をソース配布物と
+  Homebrewバンドルに収録し、配布物検査とFormula試験でチェックサムを照合します。
 - 検索結果カード上部からPDFをSkimで開けるようにしました。本文にヒットしたPDFを
   優先し、候補が複数ある場合はファイルを選べます。
 - 同じ設定の全タブで1時間操作がないとGUIサーバーを自動停止するようにしました。

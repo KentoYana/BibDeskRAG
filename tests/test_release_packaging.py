@@ -131,7 +131,13 @@ def release_fixture(tmp_path, monkeypatch):
     notices = root / "packaging/homebrew/licenses"
     notices.mkdir(parents=True)
     (root / "pyproject.toml").write_text('[project]\nversion="0.1.0"\n')
-    (notices / "backend.txt").write_text("synthetic MIT backend notice")
+    texts = {"backend.txt": b"synthetic MIT backend notice",
+             "runtime.txt": b"synthetic BSD runtime notice"}
+    sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+                   for name, data in texts.items()).encode()
+    notice_files = {**texts, "SHA256SUMS": sums}
+    for name, data in notice_files.items():
+        (notices / name).write_bytes(data)
     wheel_bytes = b"synthetic backend wheel bytes"
     lock = {"resources": [{"filename": "backend-1.0-py3-none-any.whl",
                            "sha256": hashlib.sha256(wheel_bytes).hexdigest()}]}
@@ -140,7 +146,10 @@ def release_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(checks, "ROOT", root)
     dist = tmp_path / "release"
     dist.mkdir()
-    write_tar(dist / "bibdesk_rag-0.1.0.tar.gz", sdist_files())
+    source = sdist_files()
+    source.update({f"bibdesk_rag-0.1.0/packaging/homebrew/licenses/{name}": data
+                   for name, data in notice_files.items()})
+    write_tar(dist / "bibdesk_rag-0.1.0.tar.gz", source)
     with zipfile.ZipFile(dist / "bibdesk_rag-0.1.0-py3-none-any.whl", "w") as archive:
         prefix = "bibdesk_rag-0.1.0.dist-info/"
         archive.writestr(prefix + "METADATA", "Name: bibdesk-rag\nVersion: 0.1.0\n\n")
@@ -150,7 +159,7 @@ def release_fixture(tmp_path, monkeypatch):
     write_tar(dist / "bibdesk-rag-build-wheels.tar.gz", {
         "build-wheels/manifest.json": lock_path.read_bytes(),
         "build-wheels/backend-1.0-py3-none-any.whl": wheel_bytes,
-        "build-wheels/licenses/backend.txt": (notices / "backend.txt").read_bytes(),
+        **{f"build-wheels/licenses/{name}": data for name, data in notice_files.items()},
     })
     monkeypatch.setattr(sys, "argv", ["check_release.py", "--dist-dir", str(dist)])
     return dist
@@ -165,6 +174,24 @@ def test_release_check_writes_only_three_verified_checksums_and_preserves_inputs
     assert {line.split("  ")[1]: line.split("  ")[0] for line in lines} == before
     assert all(hashlib.sha256((dist / name).read_bytes()).hexdigest() == digest
                for name, digest in before.items())
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_tokenizers_notice_must_correspond_to_locked_wheel(tmp_path, monkeypatch, stale):
+    dist = release_fixture(tmp_path, monkeypatch)
+    packaging = checks.ROOT / "packaging/homebrew"
+    lock_path = packaging / "build-resources.json"
+    lock = json.loads(lock_path.read_text())
+    lock["resources"][0].update(name="tokenizers", version="0.1.0")
+    lock_path.write_text(json.dumps(lock))
+    notices = checks.locked_notices()
+    if stale:
+        name = "tokenizers-0.1.0-components.txt"
+        data = b"Synthetic inventory\nWheel SHA-256  " + b"0" * 64 + b"\n"
+        (packaging / "licenses" / name).write_bytes(data)
+        notices[name] = hashlib.sha256(data).hexdigest()
+    with pytest.raises(ValueError, match="tokenizers"):
+        checks.check_backend_bundle(dist / "bibdesk-rag-build-wheels.tar.gz", notices=notices)
 
 
 @pytest.mark.parametrize("tag,accepted", [("v0.1.0", True), ("v0.5.1", False)])
@@ -190,12 +217,72 @@ def test_stale_archive_is_rejected_without_replacing_existing_checksums(tmp_path
     assert (dist / "SHA256SUMS").read_text() == "previous checksums"
 
 
-def test_backend_bundle_hash_mismatch_prevents_checksum_publication(tmp_path, monkeypatch):
+@pytest.mark.parametrize("change", ["missing", "extra", "changed", "empty", "linked", "nested"])
+def test_notice_inventory_requires_exact_regular_files(tmp_path, monkeypatch, change):
+    release_fixture(tmp_path, monkeypatch)
+    directory = checks.ROOT / "packaging/homebrew/licenses"
+    notice = directory / "runtime.txt"
+    if change == "missing":
+        notice.unlink()
+    elif change == "extra":
+        (directory / "extra.txt").write_bytes(b"unreviewed")
+    elif change == "changed":
+        notice.write_bytes(b"altered")
+    elif change == "empty":
+        notice.write_bytes(b"")
+    elif change == "linked":
+        target = tmp_path / "original"
+        notice.rename(target)
+        notice.symlink_to(target)
+    else:
+        (directory / "nested").mkdir()
+        (directory / "nested/extra.txt").write_bytes(b"unreviewed")
+    with pytest.raises(ValueError, match="notice"):
+        checks.locked_notices()
+
+
+@pytest.mark.parametrize("change", ["missing", "empty", "duplicate", "spacing", "uppercase", "path"])
+def test_notice_checksum_manifest_must_be_complete_and_well_formed(tmp_path, monkeypatch, change):
+    release_fixture(tmp_path, monkeypatch)
+    sums = checks.ROOT / "packaging/homebrew/licenses/SHA256SUMS"
+    raw = sums.read_text()
+    if change == "missing":
+        sums.unlink()
+    elif change == "empty":
+        sums.write_text("")
+    elif change == "duplicate":
+        sums.write_text(raw + raw.splitlines(keepends=True)[0])
+    elif change == "spacing":
+        sums.write_text(raw.replace("  ", " "))
+    elif change == "uppercase":
+        sums.write_text(raw[:64].upper() + raw[64:])
+    else:
+        sums.write_text(raw.replace("backend.txt", "../backend.txt"))
+    with pytest.raises(ValueError, match="SHA256SUMS"):
+        checks.locked_notices()
+
+
+@pytest.mark.parametrize("filename,member,content", [
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/backend-1.0-py3-none-any.whl", b"changed"),
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/licenses/backend.txt", b"changed"),
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/licenses/runtime.txt", None),
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/licenses/SHA256SUMS", None),
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/licenses/SHA256SUMS", b"changed"),
+    ("bibdesk-rag-build-wheels.tar.gz", "build-wheels/licenses/other.txt", b"extra"),
+    ("bibdesk_rag-0.1.0.tar.gz", "bibdesk_rag-0.1.0/packaging/homebrew/licenses/backend.txt", None),
+    ("bibdesk_rag-0.1.0.tar.gz", "bibdesk_rag-0.1.0/packaging/homebrew/licenses/runtime.txt", b"changed"),
+    ("bibdesk_rag-0.1.0.tar.gz", "bibdesk_rag-0.1.0/packaging/homebrew/licenses/SHA256SUMS", None),
+    ("bibdesk_rag-0.1.0.tar.gz", "bibdesk_rag-0.1.0/packaging/homebrew/licenses/SHA256SUMS", b"changed"),
+])
+def test_archive_mismatch_prevents_checksum_publication(tmp_path, monkeypatch, filename, member, content):
     dist = release_fixture(tmp_path, monkeypatch)
-    path = dist / "bibdesk-rag-build-wheels.tar.gz"
+    path = dist / filename
     with tarfile.open(path) as archive:
-        files = {member.name: archive.extractfile(member).read() for member in archive}
-    files["build-wheels/backend-1.0-py3-none-any.whl"] = b"changed backend wheel"
+        files = {item.name: archive.extractfile(item).read() for item in archive}
+    if content is None:
+        del files[member]
+    else:
+        files[member] = content
     write_tar(path, files)
     with pytest.raises(SystemExit):
         checks.main()

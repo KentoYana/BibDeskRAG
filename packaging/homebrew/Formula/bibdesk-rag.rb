@@ -241,6 +241,7 @@ class BibdeskRag < Formula
       ENV.delete("PIP_NO_DEPS")
       system "python3.14", "-m", "pip", "--python", libexec/"bin/python", "check"
     end
+    pkgshare.install backend_wheels/"licenses"
     pkgshare.install "tools/package_smoke.py", "tools/format_fixtures.py",
                      "tools/pdf_fixtures.py", "tools/similarity_fixture.py"
   end
@@ -291,6 +292,9 @@ class BibdeskRag < Formula
   end
 
   test do
+    cd pkgshare/"licenses" do
+      system "/usr/bin/shasum", "-a", "256", "-c", "SHA256SUMS"
+    end
     if Hardware::CPU.arm?
       system libexec/"bin/python", "-c", "import numpy, torch, sentence_transformers"
     end

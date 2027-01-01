@@ -77,6 +77,21 @@ uv パッケージマネージャーは使用せず、pip から backend を呼�
 socksio の古い flit 2 は Python 3.14 で廃止された ast.Str を使用するため、
 Formula は一時的なビルド要件のみ flit 3.12.0 に修正します。実行時コードは変更しません。
 
+### 補足ライセンスの検証
+
+バンドルの `build-wheels/licenses/` と本体sdistには、[補足通知](licenses/)と
+`SHA256SUMS` が含まれます。Formulaは `share/bibdesk-rag/licenses/` にこれらを導入し、
+`brew test` で照合します。再配布する依存を変更した場合は
+[固定版と個別通知の照合手順](../../docs/dependency-audit.md)を参照し、
+該当する原文を更新・確認してから下記を実行します。
+
+```sh
+(cd packaging/homebrew/licenses && LC_ALL=C shasum -a 256 *.txt > SHA256SUMS)
+```
+
+通知だけを変更してもバンドルとsdistのSHA-256が変わります。両方を再生成し、
+`tools/check_release.py` で検証した実ファイルからFormulaを生成してください。
+
 ## 公開前のローカル検証
 
 以下はローカル tap と Homebrew のインストール先に書き込みます。
@@ -265,6 +280,15 @@ at build time; application runtime performs no downloads. Upstream cryptography
 unverified. See [upstream release notes](https://cryptography.io/en/50.0.2/changelog/).
 
 PEP 517 builds need different setuptools versions. Public PyPI wheels are locked in `build-resources.json` and packaged separately as `bibdesk-rag-build-wheels.tar.gz`, including macOS arm64/x86_64 inputs. Each file and the whole bundle are SHA-256 checked. The Formula builds with `PIP_NO_INDEX=1` and local `PIP_FIND_LINKS`, avoiding unpinned dependency downloads during builds. Only the standard helper's `--no-binary` restriction is lifted to allow backend wheels; application/runtime dependencies still build from explicit sdists. BibDeskParser's backend is named `uv_build`; pip invokes it without the uv package manager. Since socksio's old flit 2 uses `ast.Str`, removed in Python 3.14, the Formula temporarily changes only its build requirement to flit 3.12.0. Runtime code is unchanged.
+
+### Supplemental notices
+
+The bundle and sdist include [the notices](licenses/) and their SHA256SUMS.
+The Formula installs them under `share/bibdesk-rag/licenses/` and verifies
+them in `brew test`. After reviewing changes to a dependency, follow the
+[component audit](../../docs/dependency-audit.md) and refresh the notice
+checksums using the command above. Rebuild both archives even for notice-only
+changes. Generate the Formula from the artifacts verified by `tools/check_release.py`.
 
 ## Local pre-publication validation
 

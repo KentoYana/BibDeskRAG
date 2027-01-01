@@ -11,6 +11,8 @@ from pathlib import Path
 import tarfile
 import urllib.request
 
+from check_release import locked_notices
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -21,6 +23,7 @@ def main():
     args = parser.parse_args()
     lock_path = ROOT / "packaging/homebrew/build-resources.json"
     locked = json.loads(lock_path.read_text())
+    notices = locked_notices()
     args.cache.mkdir(parents=True, exist_ok=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
@@ -42,9 +45,11 @@ def main():
             info.size = len(content)
             info.mode = 0o644
             archive.addfile(info, io.BytesIO(content))
-            for path in sorted((ROOT / "packaging/homebrew/licenses").glob("*.txt")):
-                content = path.read_bytes()
-                info = tarfile.TarInfo("build-wheels/licenses/" + path.name)
+            for name, digest in sorted(notices.items()):
+                content = (ROOT / "packaging/homebrew/licenses" / name).read_bytes()
+                if hashlib.sha256(content).hexdigest() != digest:
+                    raise ValueError(f"Notice changed during bundling: {name}")
+                info = tarfile.TarInfo("build-wheels/licenses/" + name)
                 info.size = len(content)
                 info.mode = 0o644
                 archive.addfile(info, io.BytesIO(content))

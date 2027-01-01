@@ -218,8 +218,12 @@ its runtime source is unchanged. This is an MIT-licensed package.
   The wheel omits the standalone text. Its CycloneDX inventory lists separate
   license expressions for native dependencies.
 
-Preserve upstream archives intact. Check that the applicable full texts and
-notices accompany any redistributed copies, including the offline wheel bundle.
+The source distribution and offline Homebrew bundle include these five texts,
+the flit-core notice and `tokenizers-0.23.3-components.txt`. The latter covers
+all 127 entries in the arm64 wheel's component inventory, including eight marked
+excluded, with additional source notices for Oniguruma, esaxx and saisxx.
+The Formula installs the notices under `share/bibdesk-rag/licenses/`.
+Keep these supplemental texts with the original archives when redistributing.
 
 ## Development/test tools (not shipped in application wheels)
 
@@ -337,7 +341,9 @@ Cython 3.2.9はApache-2.0で、Pyrex由来の条件と、両wheelの
 Python版tokenizers 0.23.3は公開元コミットでApache-2.0を確認しました。
 ネイティブ依存には個別のライセンスがあります。固定したBibDeskParserのソース配布物、
 Cythonの両wheel、tokenizersのarm64 wheelにはそれぞれ上記の独立した本文がないため、
-再配布時には必要な本文と通知の同梱を確認してください。
+本体のsdistとHomebrewの別バンドルに原文5件を補いました。
+従来のflit-core通知と、tokenizersの部品表全127件（除外区分8件を含む）の
+個別通知も収録します。Formulaの導入先は `share/bibdesk-rag/licenses/` です。
 
 古い分類メタデータがBSD-3-Clause本文と不一致だったため、flitのタグ付きソースLICENSEも確認しました。pathspecはMPL-2.0で、ライセンス・ソース情報とともに未変更で再配布します。socksioはPython 3.14対応のため一時ビルド要件をflit 2から固定3.12.0へ変えますが、実行時ソースは未変更のMITパッケージです。
 

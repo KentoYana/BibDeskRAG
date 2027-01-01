@@ -1,6 +1,7 @@
 include .python-version config.example.toml AGENTS.md CHANGELOG.md
 recursive-include packaging *.rb *.md *.json
 recursive-include packaging *.txt
+include packaging/homebrew/licenses/SHA256SUMS
 recursive-include tools *.py
 include tools/requirements-mcp-sdk.txt
 include tools/requirements-upgrade-baseline.txt

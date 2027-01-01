@@ -6,7 +6,7 @@
 **依存の版とハッシュは現状維持。** この間に依存定義、固定ファイル、Formula、検証用SDKの変更はありません。
 macOS 26.7.4 arm64、Python 3.14.10で調べた範囲では、更新が必要な依存関係の不整合は見つかりませんでした。
 固定配布物で独立したライセンス本文を確認できなかった3件は、同じ版の公開元と照合しました。
-配布物への補足通知の同梱とネイティブ依存の個別確認は別途必要です。
+その後、公開前のローカルバンドルに補足通知を収録し、tokenizersの部品表にある127件を照合しました。
 最新版や既知の脆弱性の調査、法的な適合判定は含みません。
 
 ## 配布物と用途
@@ -62,15 +62,62 @@ v0.7.0の保存済みバンドルは導入済みFormulaのSHA-256と一致し、
 固定ファイルのライセンス欄が空の残り5件は、socksio・tomli-w・markdown-it-py・mdurlで
 MIT本文、safetensorsでApache-2.0本文を確認しました。
 
-### 再配布に向けた残件
+### Homebrewの補足通知
 
-- 今回は上流本文の照合まで行い、配布バンドルは変更していません。Cythonとtokenizersのwheelを
-  再配布する際は補足通知を[既存の仕組み](../tools/bundle_build_resources.py)で
-  `packaging/homebrew/licenses/` から取り込み、wheelを原形で保持してバンドルを再生成し、SHA-256を更新します。
-  Formulaが個別取得するBibDeskParserを含む環境を再配布する際は、MIT本文と著作権表示の収録先も確認します。
-- tokenizersのwheel内のCycloneDXには127コンポーネントが記載されています。
-  例として `numpy 0.29.0`（Rustクレート）はBSD-2-Clause、`unicode-ident 1.0.24` は
-  `(MIT OR Apache-2.0) AND Unicode-3.0` です。バイナリに含まれる範囲と個別の通知は未照合です。
+[通知ディレクトリ](../packaging/homebrew/licenses/)には上記の原文5件、従来のflit-core通知、
+下記のコンポーネント別通知の計7ファイルと [SHA256SUMS](../packaging/homebrew/licenses/SHA256SUMS) を置きました。
+本体のsdistとHomebrewの別バンドルの両方に収録します。Formulaはバンドルの通知を
+`share/bibdesk-rag/licenses/` に残し、Formula試験でSHA-256を検証します。
+本体のwheelには従来どおりLICENSEと第三者通知を収録します。
+
+2027-01-01に試作した `bibdesk-rag-build-wheels.tar.gz` は2回の生成でバイト一致しました。
+SHA-256は `026b0ab7d61cd0eee8e6382e3f54b6ccdd2329aebeda252c57f6efb639ee713b` です。
+保存済みv0.7.0の56 wheel、manifest、flit-core通知は全件バイト一致し、
+追加分は6ファイルとチェックサム一覧です。公開版の差し替えは行っていません。
+リリース時には配布する実ファイルのハッシュを使います。
+
+### tokenizersのネイティブ依存
+
+[コンポーネント別通知](../packaging/homebrew/licenses/tokenizers-0.23.3-components.txt)の冒頭に
+名称、版、部品表上の区分、ライセンス式、配布元、対応する本文番号を載せました。
+対象はApple Silicon版wheelのCycloneDX 1.5で、ルートのPythonパッケージを除く127件です。
+同名別版を区別し、`required` 119件と `excluded` 8件をすべて収録しました。
+
+| 照合 | 結果 |
+| --- | --- |
+| 版とハッシュ | [公開元のCargo.lock](https://github.com/huggingface/tokenizers/blob/301277072263fb3830eb66eec7e47adadf76f1dc/bindings/python/Cargo.lock)と同版sdistのlockが一致。登録済み126件は取得したcrate、部品表、lockのSHA-256がすべて一致。 |
+| パス依存 | Rust版 `tokenizers 0.23.2` はPython版0.23.3のsdist内のCargo.tomlとLICENSEで確認。独立したcrateのハッシュはありません。 |
+| 宣言 | 全127件のCargo.tomlと部品表のライセンス式が一致。旧式の `/` は `OR` として比較し、空白を正規化。 |
+| 本文と表示 | 125件のcrateとパス依存には通知ファイルがあり、残る1件は上流の固定コミットで補完。同一の本文をまとめ、ソース内の個別表示も含めて155種類の本文・表示を収録。 |
+
+独立した本文がなかった [defmt-parser 1.0.0](https://crates.io/crates/defmt-parser/1.0.0) は、
+配布物の `.cargo_vcs_info.json` からコミットを特定し、`Cargo.toml.orig` と `src/lib.rs` を照合しました。
+そのルートの [MIT](https://github.com/knurling-rs/defmt/blob/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-MIT) と
+[Apache-2.0](https://github.com/knurling-rs/defmt/blob/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-APACHE)
+は、同じ部品表のdefmt 1.1.1の原文とバイト一致しました。
+
+対象の `tokenizers.abi3.so` では静的なシンボル確認でOniguruma、esaxx、saisxxを確認し、
+各ソースの個別通知も収録しました。ほかにUnicode関連、PyO3、Rustのnumpy、
+futures-channel、minimal-lexical、ndarrayの文書例などの表示を含みます。
+部品表の区分だけで最終バイナリへのリンク有無は確定できないため、除外対象や文書例も含む範囲です。
+別のwheelや、部品表にないコードまで網羅したとする判定は行っていません。
+
+### オフラインでの再照合
+
+対象wheelは `.build-wheels/` に置き、別の作業ディレクトリに
+[同版のsdist](https://pypi.org/project/tokenizers/0.23.3/#files) と
+上記一覧の126件の `crates/<name>-<version>.crate` を用意します。
+環境変数 `sources` でその作業ディレクトリを指定し、リポジトリのルートで実行します。
+
+```sh
+.venv/bin/python tools/tokenizers_notices.py --sources "$sources" |
+  cmp - packaging/homebrew/licenses/tokenizers-0.23.3-components.txt
+(cd packaging/homebrew/licenses && shasum -a 256 -c SHA256SUMS)
+```
+
+[生成スクリプト](../tools/tokenizers_notices.py)は通信、展開先への書き込み、依存の実行を行いません。
+個別通知は同じ本文をまとめ、表示用に行末の空白と改行を整えています。
+版変更時は対象ハッシュ、補完元、ソース内の表示箇所を見直してから再生成してください。
 
 xlrdの旧謝辞、olefileのPIL由来通知、MPL対象、lxmlや数値計算ライブラリ等の同梱物は
 引き続き上流の個別通知を参照してください。
@@ -98,6 +145,19 @@ xlrdの旧謝辞、olefileのPIL由来通知、MPL対象、lxmlや数値計算�
 本体の版は0.7.0のままです。公開版と今回のビルドは分けて検証しました。
 パッケージはローカルキャッシュから導入し、テストには生成した書誌と添付だけを使いました。
 
+### 補足通知の追加後
+
+- 実モデルのオフライン試験を含むpytest 757件、Ruff、差分チェックに合格しました。
+  生成fixtureで本文の欠落、改変、重複、リンク、Cargo.lockやwheelのハッシュ不一致を検出しました。
+- [配布物検査](../tools/check_release.py)でsdistと別バンドルの全7件とSHA256SUMSを照合し、
+  tokenizersの対象wheelとコンポーネント別通知の対応を確認しました。クリーン環境に導入した
+  sdistとwheelの両方で `pip check`、package smoke、MCP SDK検証に合格しました。
+- 生成したローカルFormulaのRuby構文と `brew style` を確認し、通知の配置処理をHomebrewの
+  `Pathname#install` で一時ディレクトリに対して試しました。配置先で7件のSHA-256が一致しました。
+  実際のFormula新規導入・更新試験は公開前検証に残ります。
+
+### 棚卸し時点（20c760b）
+
 | 検証 | 結果 |
 | --- | --- |
 | pytest・Ruff | 保存済みモデルをオフラインで使うテストを含め717件成功。Ruff合格。 |
@@ -106,8 +166,7 @@ xlrdの旧謝辞、olefileのPIL由来通知、MPL対象、lxmlや数値計算�
 | 公開版からの更新 | 両環境でv0.6.0からはCSVを一度再抽出。v0.7.0からは未変更CSVを初回から再利用。後者は一時コピーで初回の期待値を抽出0・再利用1に変更して検証。どちらも更新前の読み取り、旧MCP引数、変更後の再抽出に合格。 |
 | pipの意味検索依存 | ローカルのwheelだけを候補に `pip install --dry-run --ignore-installed` で依存を解決。全66件の版と意味検索用31 wheelのSHA-256が固定値と一致。 |
 
-Homebrewは既存の導入環境と保存済みバンドルを確認しました。今回のビルドによる
-Formulaの新規導入・更新試験は、公開前検証に残ります。
+この時点のHomebrew検証は既存の導入環境と保存済みバンドルを対象としました。
 
 ## English summary
 
@@ -115,8 +174,9 @@ No pin changes are proposed. The local base sources (35) and offline wheels (56)
 matched their locks. The installed Apple Silicon environment matched all 66 runtime
 versions. Verified upstream texts cover BibDeskParser 0.8.1 (MIT), Cython 3.2.9
 (Apache-2.0, Pyrex terms and a separate IPython BSD-3-Clause notice) and
-tokenizers 0.23.3 (Apache-2.0). Supplemental notices have not been added to the
-bundle. Native component notices still need review. The fixed semantic set
+tokenizers 0.23.3 (Apache-2.0). The local bundle includes the reviewed texts
+and notices for all 127 CycloneDX components, including eight marked excluded.
+The inventory does not prove that each component is linked. The fixed semantic set
 targets Python 3.14 on macOS 14+ arm64 and excludes Python 3.14.1. The pip extras
 use version ranges. This inventory covers local artifacts and declared constraints.
 It does not assess vulnerabilities or establish legal compliance.
