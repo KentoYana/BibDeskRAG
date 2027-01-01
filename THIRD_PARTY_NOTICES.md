@@ -66,8 +66,20 @@ The explicit model-download command retains model-card/license files alongside t
 cache where supplied by upstream. Model weights are downloaded separately, never
 bundled with BibDeskRAG or fetched automatically during retrieval.
 
-The table below describes the original base runtime lock, separately from the
-optional semantic environment.
+The 31 Apple Silicon runtime wheels are grouped by their principal license
+declarations below. The full upstream notices cover additional components.
+
+| License / ライセンス | Semantic runtime / 意味検索の実行時依存 |
+| --- | --- |
+| MIT | annotated-doc 0.0.5, filelock 4.2.9, markdown-it-py 4.2.0, mdurl 0.1.2, narwhals 2.28.0, PyYAML 6.0.3, rich 15.0.0, setuptools 84.2.1, typer 0.27.3 |
+| BSD-3-Clause | cloudpickle 3.1.2, fsspec 2026.9.0, Jinja2 3.1.6, joblib 1.6.0, MarkupSafe 3.0.4, mpmath 1.3.0, NetworkX 3.7, scikit-learn 1.9.1, SymPy 1.14.0, threadpoolctl 3.8.0 |
+| BSD-2-Clause | Pygments 2.21.0 |
+| Apache-2.0 | hf-xet 1.8.0, huggingface-hub 2.4.0, safetensors 0.8.0, sentence-transformers 5.7.0, tokenizers 0.23.3, transformers 5.22.1 |
+| Apache-2.0 AND CNRI-Python | regex 2026.9.29 |
+| ISC | shellingham 1.5.4 |
+| Multiple licenses, see above | NumPy 2.5.4, SciPy 1.18.1, torch 2.15.0 |
+
+## Original base runtime lock
 
 BibDeskRAG application code is MIT-licensed. Dependencies retain their own licenses;
 this project does not relicense them. The table below records the exact tested
@@ -142,19 +154,21 @@ describe the linked libraries themselves.
 No PyMuPDF dependency is used. CPython/SQLite are provided by the interpreter;
 CPython is PSF licensed and SQLite is public domain.
 
-## Build-only inputs
+## Homebrew build inputs
 
 `packaging/homebrew/build-resources.json` locks all wheels placed in the offline
 Homebrew build bundle (including both macOS architectures where necessary).
-The bundle is a separate release asset; these backend wheels are not installed
-as application runtime dependencies. They are pip's isolated PEP 517 backends,
-including the upstream `uv_build` backend used by BibDeskParser. The `uv` package
-manager is neither installed nor invoked by this project. Development and
-installation use pip exclusively.
+The separate release asset contains 56 wheels. Of the 28 build inputs, Jinja2,
+arm64 MarkupSafe and setuptools 84.2.1 also serve the Apple Silicon runtime.
+The other 28 wheels are for semantic inference only. CFFI, pycparser and
+packaging also appear in the base source lock. Pip uses isolated PEP 517
+backends including BibDeskParser's upstream `uv_build`. This project uses pip
+for development and installation and does not invoke the uv package manager.
 
 | Build package | Version(s) | License |
 | --- | --- | --- |
-| cython | 3.2.9 | Apache-2.0 |
+| cffi | 2.1.1 | MIT-0 |
+| cython | 3.2.9 | Apache-2.0, Pyrex terms and BSD-3-Clause for IPython code |
 | dunamai | 1.26.3 | MIT |
 | flit-core | 3.12.0 | BSD-3-Clause; vendored tomli MIT in 3.12 |
 | hatch-fancy-pypi-readme | 25.1.0 | MIT |
@@ -162,9 +176,11 @@ installation use pip exclusively.
 | hatchling | 1.33.0 | MIT |
 | jinja2 | 3.1.6 | BSD-3-Clause |
 | markupsafe | 3.0.4 | BSD-3-Clause |
+| maturin | 1.16.0 | MIT OR Apache-2.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | pathspec | 1.1.1 | MPL-2.0 |
 | pluggy | 1.7.0 | MIT |
+| pycparser | 3.12 | BSD-3-Clause |
 | setuptools | 84.0.0, 84.2.1 | MIT |
 | setuptools-scm | 10.3.4 | MIT |
 | tomlkit | 0.15.2 | MIT |
@@ -178,12 +194,32 @@ Backend wheels retain their original LICENSE/NOTICE files without modification.
 Their verified hashes and source project identities are preserved in the bundled
 manifest. Refresh these notices whenever the runtime/build locks change.
 
-Build license conclusions above were verified from wheel LICENSE files.
 The tagged flit source LICENSE was also inspected because old metadata classifiers
 were inconsistent with the BSD-3-Clause license text. Pathspec is MPL-2.0 and is
 redistributed unmodified with its license/source identity. Socksio's temporary
 build requirement is updated from flit 2 to pinned flit 3.12.0 for Python 3.14;
 its runtime source is unchanged. This is an MIT-licensed package.
+
+## Upstream notices missing from individual archives
+
+- **BibDeskParser 0.8.1** declares MIT in the source archive. The tagged
+  [MIT license](https://github.com/goerz/bibdeskparser/blob/c60a7afdf3112adfc50c834fe14e8cc3bd31d20b/LICENSE)
+  credits Copyright (c) 2026, Michael Goerz. The archive omits this file.
+- **Cython 3.2.9** ships both locked wheels without the upstream
+  [Apache-2.0 license](https://github.com/cython/cython/blob/58b8e6adc51c99c8cd5dd75db720e4aa7c051cb6/LICENSE.txt)
+  and [Pyrex and Cython terms](https://github.com/cython/cython/blob/58b8e6adc51c99c8cd5dd75db720e4aa7c051cb6/COPYING.txt).
+  Both contain `Cython/Build/IpythonMagic.py` (Copyright (C) 2010-2011,
+  IPython Development Team), which points to a separate
+  [BSD-3-Clause notice](https://github.com/cython/cython/blob/58b8e6adc51c99c8cd5dd75db720e4aa7c051cb6/Cython/Build/ipython-COPYING.rst)
+  also absent from the wheels.
+- **tokenizers 0.23.3** has an Apache classifier in the arm64 wheel. The
+  [Python release commit](https://github.com/huggingface/tokenizers/blob/301277072263fb3830eb66eec7e47adadf76f1dc/bindings/python/Cargo.toml)
+  carries the [Apache-2.0 license](https://github.com/huggingface/tokenizers/blob/301277072263fb3830eb66eec7e47adadf76f1dc/LICENSE).
+  The wheel omits the standalone text. Its CycloneDX inventory lists separate
+  license expressions for native dependencies.
+
+Preserve upstream archives intact. Check that the applicable full texts and
+notices accompany any redistributed copies, including the offline wheel bundle.
 
 ## Development/test tools (not shipped in application wheels)
 
@@ -191,9 +227,9 @@ The installed development environment was checked separately: build 1.6.1,
 pytest 9.2.0, ruff 0.17.3, iniconfig 2.3.1, pluggy 1.7.0, and
 pyproject-hooks 1.3.3 are MIT; Pygments 2.21.0 is BSD-2-Clause;
 ReportLab 4.5.1 is BSD licensed; Pillow 13.0.0 is MIT-CMU.
-Their remaining Python requirements are listed in the runtime/build tables above.
-These tools generate synthetic test fixtures or validate packages and are not
-vendored into BibDeskRAG's source/wheel or its runtime environment.
+Pygments and NumPy also run in the semantic environment. The isolated SDK
+validation client uses mcp and mcp-types 2.3.0 (MIT). BibDeskRAG's own
+wheel and source archive do not vendor these packages.
 
 ---
 
@@ -258,13 +294,19 @@ lxmlの `LICENSES.txt` はElementTree・CPython由来コード、ISO Schematron�
 
 PyMuPDFは依存に使いません。CPython/SQLiteはインタープリターが提供し、CPythonはPSF、SQLiteはパブリックドメインです。
 
-## ビルド専用入力
+## 意味検索とHomebrewのビルド用入力
 
-`packaging/homebrew/build-resources.json` はオフラインHomebrew bundle内の全wheelを固定し、必要に応じ両macOSアーキテクチャを含みます。bundleは別のRelease成果物で、バックエンドwheelはアプリ実行時依存として導入しません。BibDeskParserのupstream `uv_build` を含むpipの隔離PEP 517バックエンドです。`uv` パッケージマネージャーを導入・実行せず、開発・導入ともpipだけを使います。
+`packaging/homebrew/build-resources.json` で固定した56個のwheelのうち、ビルド用は28個です。
+Jinja2、arm64版MarkupSafe、setuptools 84.2.1の3個は意味検索にも使います。
+意味検索専用の28個と合わせ、Apple Siliconでは上記の実行時依存31個を導入します。
+NumPy、SciPy、PyTorchは複数のライセンスを含みます。モデルは別途明示的に取得します。
+CFFI、pycparser、packagingは基本の実行時依存にも含まれます。BibDeskParserの
+上流バックエンド `uv_build` はpipの隔離ビルドで使い、開発・導入ともpipを使います。
 
 | ビルド用パッケージ | 版 | ライセンス |
 | --- | --- | --- |
-| cython | 3.2.9 | Apache-2.0 |
+| cffi | 2.1.1 | MIT-0 |
+| cython | 3.2.9 | Apache-2.0、Pyrex由来の条件、IPython由来部分はBSD-3-Clause |
 | dunamai | 1.26.3 | MIT |
 | flit-core | 3.12.0 | BSD-3-Clause; 3.12に同梱するtomliはMIT |
 | hatch-fancy-pypi-readme | 25.1.0 | MIT |
@@ -272,9 +314,11 @@ PyMuPDFは依存に使いません。CPython/SQLiteはインタープリター�
 | hatchling | 1.33.0 | MIT |
 | jinja2 | 3.1.6 | BSD-3-Clause |
 | markupsafe | 3.0.4 | BSD-3-Clause |
+| maturin | 1.16.0 | MIT OR Apache-2.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | pathspec | 1.1.1 | MPL-2.0 |
 | pluggy | 1.7.0 | MIT |
+| pycparser | 3.12 | BSD-3-Clause |
 | setuptools | 84.0.0, 84.2.1 | MIT |
 | setuptools-scm | 10.3.4 | MIT |
 | tomlkit | 0.15.2 | MIT |
@@ -286,8 +330,17 @@ PyMuPDFは依存に使いません。CPython/SQLiteはインタープリター�
 
 バックエンドwheelの元LICENSE/NOTICEを変更せず保持し、確認済みハッシュとソースプロジェクト情報をbundle manifestに保存します。実行時・ビルドlockを更新するたびにnoticeも更新してください。
 
-上記のビルド用ライセンスはwheel内LICENSEで確認しました。古い分類メタデータがBSD-3-Clause本文と不一致だったため、flitのタグ付きソースLICENSEも確認しました。pathspecはMPL-2.0で、ライセンス・ソース情報とともに未変更で再配布します。socksioはPython 3.14対応のため一時ビルド要件をflit 2から固定3.12.0へ変えますが、実行時ソースは未変更のMITパッケージです。
+上記英語節のリンク先で、各配布物と同じ版の上流本文を照合しました。
+BibDeskParser 0.8.1はMIT（Copyright (c) 2026, Michael Goerz）です。
+Cython 3.2.9はApache-2.0で、Pyrex由来の条件と、両wheelの
+`IpythonMagic.py` が参照するIPythonのBSD-3-Clause通知もあります。
+Python版tokenizers 0.23.3は公開元コミットでApache-2.0を確認しました。
+ネイティブ依存には個別のライセンスがあります。固定したBibDeskParserのソース配布物、
+Cythonの両wheel、tokenizersのarm64 wheelにはそれぞれ上記の独立した本文がないため、
+再配布時には必要な本文と通知の同梱を確認してください。
+
+古い分類メタデータがBSD-3-Clause本文と不一致だったため、flitのタグ付きソースLICENSEも確認しました。pathspecはMPL-2.0で、ライセンス・ソース情報とともに未変更で再配布します。socksioはPython 3.14対応のため一時ビルド要件をflit 2から固定3.12.0へ変えますが、実行時ソースは未変更のMITパッケージです。
 
 ## 開発・テストツール（アプリwheelに同梱しないもの）
 
-導入済み開発環境を別途確認しました。build 1.6.1、pytest 9.2.0、ruff 0.17.3、iniconfig 2.3.1、pluggy 1.7.0、pyproject-hooks 1.3.3はMIT、Pygments 2.21.0はBSD-2-Clause、ReportLab 4.5.1はBSD、Pillow 13.0.0はMIT-CMUです。残るPython要件は上記実行時・ビルド表にあります。これらは合成fixture生成・パッケージ検証用で、BibDeskRAGソース・wheel・実行環境に同梱しません。
+導入済み開発環境を別途確認しました。build 1.6.1、pytest 9.2.0、ruff 0.17.3、iniconfig 2.3.1、pluggy 1.7.0、pyproject-hooks 1.3.3はMIT、Pygments 2.21.0はBSD-2-Clause、ReportLab 4.5.1はBSD、Pillow 13.0.0はMIT-CMUです。PygmentsとNumPyは意味検索の実行時にも使います。別環境でのSDK検証にはmcpとmcp-types 2.3.0（MIT）を使います。本体のソース配布物・wheelにはこれらを同梱しません。

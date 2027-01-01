@@ -310,7 +310,7 @@ sdistとwheelを `dist/` に生成します。公開用Formulaには、実際に
 - [互換性・索引更新の契約](docs/compatibility.md) / [P0対応の検証](docs/p0-validation.md)
 - [Codex接続の詳細](docs/codex.md) / [CLI・設定・抽出仕様](docs/usage.md)
 - [設計と拡張](docs/architecture.md)：Title・Abstractのローカル意味検索を追加しました。ハイブリッド検索、OCR、図表解析は未実装です。
-- [MIT License](LICENSE) / [第三者ライセンスと依存一覧](THIRD_PARTY_NOTICES.md)
+- [MIT License](LICENSE) / [第三者ライセンスと依存一覧](THIRD_PARTY_NOTICES.md) / [依存と互換性の棚卸し](docs/dependency-audit.md)
 
 ---
 
@@ -618,4 +618,4 @@ This generates sdist and wheel in `dist/`. A published Formula needs actual fixe
 - [Compatibility and index upgrades](docs/compatibility.md) / [P0 validation](docs/p0-validation.md)
 - [Codex connection guide](docs/codex.md#english) / [CLI, configuration and extraction](docs/usage.md#english)
 - [Architecture and extensions](docs/architecture.md#english): local title/abstract embeddings are optional; hybrid search, OCR and figure/table analysis are not implemented.
-- [MIT License](LICENSE) / [Third-party licenses and dependencies](THIRD_PARTY_NOTICES.md#english)
+- [MIT License](LICENSE) / [Third-party licenses and dependencies](THIRD_PARTY_NOTICES.md#english) / [Dependency audit](docs/dependency-audit.md)

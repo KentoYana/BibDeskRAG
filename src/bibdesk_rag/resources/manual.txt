@@ -432,8 +432,8 @@ SEMANTIC SEARCH / 意味検索（任意）
   Keyword scopes/filters do not apply to semantic mode.
   MCP: semantic_search_papers(query, limit=5); existing tools remain compatible.
   The same index.sqlite3 stores metadata, fulltext and float32 vectors.
-  Existing schema 1 migrates transactionally to schema 2 on update/rebuild.
-  Older binaries that only support schema 1 cannot open the upgraded index.
+  An update or rebuild migrates schema 1 or 2 to schema 3 transactionally.
+  Older binaries need schema 3 support to open the upgraded index.
   Model preflight happens before writes; fatal failures roll back both index updates.
   Disabled semantic search retains old vectors and reports stale content as a warning.
 

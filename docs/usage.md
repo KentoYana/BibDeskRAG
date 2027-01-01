@@ -198,7 +198,7 @@ bibdesk-rag --index rebuild
 | `--config PATH`（CLIの一時指定） | `--temp PATH` |
 | `--json` | `--format json` |
 
-旧構文は移行先を案内するエラーになります。MCPサーバーには既存登録向けの非表示 `--config PATH` 互換引数があり、通常の新規登録は引数なしで選択中の設定に追従し、設定を固定する場合だけ `--temp PATH` を使います。MCPの6ツール名・スキーマは変わりません。
+旧構文は移行先を案内するエラーになります。MCPサーバーには既存登録向けの非表示 `--config PATH` 互換引数があり、通常の新規登録は引数なしで選択中の設定に追従し、設定を固定する場合だけ `--temp PATH` を使います。従来の6ツールに `semantic_search_papers`、`get_index_status`、`similar_papers` を加え、現在は9ツールです。
 
 macOSの旧保存先 `~/Library/Application Support/bibdesk-rag/config.toml` は自動検出しません。その場所の設定を引き続き使う場合は、一度選択してください。索引の移動や再作成は不要です。
 
@@ -415,7 +415,7 @@ A normalized path shared by several papers is extracted once. Writes are transac
 | `--config PATH` (one-time CLI override) | `--temp PATH` |
 | `--json` | `--format json` |
 
-Old syntax fails with migration guidance. The MCP server retains a hidden `--config PATH` compatibility argument for existing registrations; normal new registrations omit arguments to follow the selected configuration; use `--temp PATH` only to pin a configuration. The six existing MCP tool names/schemas are unchanged; semantic_search_papers is additive.
+Old syntax fails with migration guidance. The MCP server retains a hidden `--config PATH` compatibility argument for existing registrations. New registrations omit arguments to follow the selected configuration. Use `--temp PATH` only to pin a configuration. The nine tools include the original six plus `semantic_search_papers`, `get_index_status` and `similar_papers`.
 
 The old macOS configuration `~/Library/Application Support/bibdesk-rag/config.toml` is not auto-detected. Select it once to keep using it. No index move or rebuild is needed.
 

@@ -152,10 +152,10 @@ Neither ordinary index/search commands nor MCP initiate a download.
 
 ## 保存・移行・差分 / Storage, migration, incremental reuse
 
-The existing `index.sqlite3` retains the BRAG application identifier. Schema **1 → 2**
-is migrated transactionally on update/rebuild; read-only keyword retrieval/status/check
-can inspect schema 1 without migration. New schema 2 requires the compatible application;
-older application versions that only understand schema 1 refuse it.
+The existing `index.sqlite3` retains the BRAG application identifier. Read-only
+keyword retrieval, status and check can inspect schemas 1 and 2 without migration.
+An explicit update or rebuild migrates either to [schema 3](table-provenance.md)
+transactionally. Older applications need schema 3 support to read the upgraded index.
 
 - `embedding_models` stores model ID, fixed revision, dimensions and a complete signature
   including prefixes, token limit, preprocessing and inference-library versions.
@@ -209,7 +209,7 @@ artifact/runtime validation; no ONNX benchmark or conversion is claimed.
 | Query too long | Shorten it; character and token limits both apply. |
 | Memory pressure | Reduce `batch_size`, for example to 4. CPU execution needs no GPU. |
 | Network unavailable | Index/search remain offline with an already cached model; postpone first download. |
-| Older executable refuses schema 2 | Use the compatible updated application; do not overwrite the index with an older binary. |
+| Older executable refuses schema 3 | Use a compatible application and keep the upgraded index intact. |
 
 ## 検証 / Validation
 

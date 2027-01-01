@@ -1,6 +1,7 @@
 # Compatibility and index upgrades
 
-This contract describes v0.7.0. The first stable
+This contract describes v0.7.0. See the [dependency audit](dependency-audit.md)
+for the Python constraints and the Homebrew wheel set. The first stable
 v1.0 release remains subject to the release gates below.
 
 ## Public interfaces
@@ -64,9 +65,10 @@ BibDesk. This application never rewrites the bibliography.
 
 ## Processing versions
 
-- Schema 1 remains readable; writes migrate schema 1 to 2 transactionally.
+- Schemas 1 and 2 remain readable. An explicit update or rebuild migrates
+  either to schema 3 transactionally.
   Schema migration, metadata, chunks and vectors share one commit.
-  A schema-1-only application cannot read the resulting schema-2 index.
+  Older applications need schema 3 support to read the upgraded index.
   Keep a closed-database backup when a reversible downgrade is needed.
 - `settings.extraction_versions` stores per-format parser/policy versions.
   Changes to parsing, chunking, provenance, or a dependency that changes output
@@ -105,9 +107,10 @@ MCP serverInfo versions and checks response bounds, argument errors and hashes.
 `requirements-upgrade-baseline.txt` pins the actual v0.6.0 wheel URL and SHA-256.
 The workflow installs that release in a separate environment and validates its
 generated index with the installed candidate wheel and sdist. It checks reads
-before update, legacy MCP arguments/protocol, logical-data retention, unchanged
-attachment reuse, source/configuration/selection hashes, and a subsequent actual
-attachment change. Advance the baseline only after the next release exists.
+before update, legacy MCP arguments/protocol, logical-data retention, a one-time
+CSV refresh followed by reuse, source/configuration/selection hashes, and a
+subsequent actual attachment change. Keep this migration case distinct from
+v0.7.0, whose unchanged CSV already has the current table revision.
 Synthetic schema-1 migration and rollback tests cover schema upgrades separately.
 
 Before publishing v1.0, require successful hosted CI for the candidate commit,
@@ -134,7 +137,7 @@ cannot be marked complete solely by a local run.
 移動時は上記の手順で新しい設定と別の索引ディレクトリを明示的に作り、
 派生索引だけを再作成します。識別情報を失った既存索引も保持して調査します。
 
-既存のCLI・7つのMCPツール・設定優先順位を維持し、JSONの追加フィールドは
+既存のCLI・9つのMCPツール・設定優先順位を維持し、JSONの追加フィールドは
 読み飛ばせる契約とします。contextは原文抜粋の短縮と全体の文字数不足を区別します。
 方式変更は対象形式の版または正規化版を更新し、必要な派生データだけを
 トランザクション内で更新します。元の抽出文・出典・正常な差分再利用を保持します。
@@ -145,12 +148,12 @@ v1.0公開前には現行コミットのホストCI、Homebrew検証、実配布
 
 ## Additive index diagnostics / 索引診断の追加
 
-The eight-tool interface adds read-only `get_index_status()` without changing
-existing tool arguments. Context results add saved hashes, index generation and
+The eighth tool, read-only `get_index_status()`, preserves existing tool
+arguments. Context results add saved hashes, index generation and
 actual search scope. Older indexes report a null generation until an explicit
 successful update. Selective retry is CLI-only. See [the contract](index-status-retry.md).
 
-既存ツールの引数を保ち、読み取り専用の `get_index_status()` を追加した8ツール構成です。
+既存ツールの引数を保ち、8つ目に読み取り専用の `get_index_status()` を追加しました。
 contextに保存済みハッシュ・索引世代・実際の検索範囲を追加します。古い索引の世代は
 明示的な更新成功までnullです。選択的再試行はCLI専用です。[仕様](index-status-retry.md)を参照してください。
 
