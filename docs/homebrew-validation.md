@@ -4,6 +4,68 @@
 
 # Homebrew validation
 
+## Supplemental notices and data retention — 2027-01-01
+
+Tested the packaging changes in [d5bd589](https://github.com/KentoYana/BibDeskRAG/commit/d5bd589d833086f48d1b2e49787f2a354368f1d1)
+on macOS 26.7.4 arm64 with Homebrew 7.0.21-166-g45fabad and its Python 3.14.11.
+The development venv used Python 3.14.10. The test tap was local and its trust
+configuration was isolated. A separate keg-only name kept the public 0.7.0
+CLI and MCP links in place. The test Formula kept the generated install and test
+methods and all pinned resources. Only the test name, class, keg-only declaration
+and local revision differed.
+
+| Input | SHA-256 |
+| --- | --- |
+| `bibdesk_rag-0.7.0.tar.gz` | `1f83bb730a26cd99168e10b8dabe4715a89547b95fad57bfd5109fb23606916c` |
+| `bibdesk-rag-build-wheels.tar.gz` | `026b0ab7d61cd0eee8e6382e3f54b6ccdd2329aebeda252c57f6efb639ee713b` |
+
+The two local archives were checked before installation. Homebrew built from
+source and reported its unsupported source-build warning. The local wheel
+bundle supplies Python build and inference inputs. Source builds can still
+fetch other dependencies, such as the locked Rust crates. The offline model
+check used an existing cache. No personal library or model download was used.
+
+### Installation and upgrade
+
+The two builds used the same archives. Only the second Formula specified
+`revision 1`. Homebrew switched the test `opt` link from `0.7.0` to `0.7.0_1`.
+The application reported 0.7.0 in both kegs. A future v0.7.1 release needs its
+own artifact and upgrade checks.
+
+| Check | Fresh install | Upgrade |
+| --- | --- | --- |
+| Local Formula built with `--build-from-source` | `brew install` passed in 3m 32s | `brew upgrade` passed in 3m 06s |
+| `brew style`, `brew audit --strict`, `brew test`, `pip check` | Passed | Passed |
+| Isolated Python environment, versions matched to locks | 35 base + 31 semantic | 35 base + 31 semantic |
+| Byte comparison with source | 45 application files, 4 test scripts, LICENSE and THIRD_PARTY_NOTICES.md matched | Same |
+| `share/<formula>/licenses/` | All 7 texts and SHA256SUMS matched, all 7 digests passed | Same |
+| [Official MCP SDK 2.3.0](../tools/validate_mcp_sdk.py) over stdio | 9 tools passed, including disabled semantic responses | Same |
+
+### Data from two installations
+
+1. [Package smoke](../tools/package_smoke.py) generated separate workdirs
+   with the public v0.7.0 CLI and MCP and with the fresh test keg. Each
+   directory had 19 files with recorded SHA-256 digests.
+2. After the Formula upgrade and before starting the upgraded application,
+   all 38 files matched their snapshots, including both SQLite indexes,
+   custom configurations and saved selections.
+3. Both workdirs passed `package_smoke.py --verify-existing` with the upgraded CLI and MCP.
+   Inspection and search preserved all hashes. Each explicit update reused
+   13 attachments and extracted none. Retrying the CSV extracted one file
+   and reused 12. Only the indexes changed. The read-only MCP and localhost
+   GUI checks passed.
+
+Separately, the public installation embedded four generated records with the
+cached `multilingual-e5-small` model. With network access blocked in the test,
+the upgraded Python package read the same index. Across four English and four
+Japanese queries, the top two citekeys matched in order and included the
+expected paper each time. Updating reused all four vectors. The source and
+model hashes stayed unchanged.
+
+After removing the two temporary kegs and the local test tap, both generated
+workdirs still matched their post-test snapshots. The public CLI/MCP links,
+executables, Formula, receipt and prerequisite paths were unchanged.
+
 ## Interactive setup: installation and upgrade — 2026-11-02
 
 The unreleased `setup` implementation was built and installed through an actual
@@ -219,6 +281,36 @@ and are excluded from Git.
 <a id="japanese"></a>
 
 # Homebrew検証
+
+## 補足通知の導入と更新時のデータ保持 — 2027-01-01
+
+[#33](https://github.com/KentoYana/BibDeskRAG/issues/33) の `d5bd589` を、macOS 26.7.4
+（arm64）、Homebrew 7.0.21-166-g45fabad、Homebrew Python 3.14.11で検証しました。
+上記英語節に試験用アーカイブのSHA-256を記載しています。
+ローカルの `local/bibdesk-rag-notices-test/bibdesk-rag-notices-test` は
+信頼設定を試験用に分離し、公開版のCLIとMCPを維持するため別名の `keg_only` としました。
+生成したFormulaの導入・試験処理と固定依存は共通です。
+
+同じsdistとビルド用バンドルを使い、`brew install --build-from-source` で新規導入後、
+試験用Formulaにだけ `revision 1` を追加して `brew upgrade --build-from-source` を実行しました。
+ソースビルドはHomebrewのサポート対象外との警告が出ましたが、両方とも成功しました。
+Formulaは `0.7.0` から `0.7.0_1` に切り替わり、アプリ版はどちらも0.7.0です。
+v0.7.1公開時は実際の配布物で再検証が必要です。
+
+- 新規導入後・更新後ともに `brew style`、`brew audit --strict`、`brew test`、`pip check`、
+  公式MCP SDK 2.3.0の9ツール検証に合格しました。依存66件の版、本体45ファイル、
+  試験用スクリプト4件、LICENSE、第三者通知、補足通知7件とSHA256SUMSが一致しました。
+- 公開版v0.7.0と試験用の新規導入版で別々に生成したデータは、更新版の初回起動前に
+  設定・選択情報・SQLite索引を含む計38ファイルすべてのSHA-256が一致しました。
+  両方で [package smoke](../tools/package_smoke.py) の `--verify-existing` に合格し、
+  読み取り後も全件一致しました。通常更新は13件すべてを再利用し、CSV指定の再試行は
+  1件を再抽出して12件を再利用しました。明示的な更新で変化したのは索引だけです。
+- 公式SDKの意味検索無効時の試験とは別に、公開版で生成書誌4件をベクトル化し、
+  更新版のPython環境から保存済みモデルでオフライン検索しました。日英各4問すべてで
+  正解が上位2件に入り、順序も公開版と一致しました。更新時の再計算は0件、再利用は4件でした。
+- 試験用の2つのkegとローカルtapを削除後も、生成データと公開版のCLI・MCP、
+  Formula、インストール記録、前提パッケージの参照先は維持されていました。
+  利用者の書誌や索引は使わず、モデルの取得・リリース・公開tapの更新も行っていません。
 
 ## 対話型セットアップ：インストールとアップグレード — 2026-11-02
 

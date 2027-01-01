@@ -154,7 +154,9 @@ xlrdの旧謝辞、olefileのPIL由来通知、MPL対象、lxmlや数値計算�
   sdistとwheelの両方で `pip check`、package smoke、MCP SDK検証に合格しました。
 - 生成したローカルFormulaのRuby構文と `brew style` を確認し、通知の配置処理をHomebrewの
   `Pathname#install` で一時ディレクトリに対して試しました。配置先で7件のSHA-256が一致しました。
-  実際のFormula新規導入・更新試験は公開前検証に残ります。
+- その後、[ローカルFormulaの新規導入と更新](homebrew-validation.md)（`d5bd589`、
+  `0.7.0` → `0.7.0_1`）でも両方のkegで補足通知7件とSHA256SUMS、実行時依存66件の版が
+  一致しました。アプリ版は0.7.0のままです。公開時には配布する版とハッシュで再検証します。
 
 ### 棚卸し時点（20c760b）
 
@@ -178,5 +180,7 @@ tokenizers 0.23.3 (Apache-2.0). The local bundle includes the reviewed texts
 and notices for all 127 CycloneDX components, including eight marked excluded.
 The inventory does not prove that each component is linked. The fixed semantic set
 targets Python 3.14 on macOS 14+ arm64 and excludes Python 3.14.1. The pip extras
-use version ranges. This inventory covers local artifacts and declared constraints.
+use version ranges. [Local Homebrew installation and upgrade](homebrew-validation.md)
+verified all seven notices and 66 runtime versions in both kegs on Python 3.14.11.
+This inventory covers local artifacts and declared constraints.
 It does not assess vulnerabilities or establish legal compliance.

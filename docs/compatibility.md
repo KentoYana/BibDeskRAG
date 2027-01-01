@@ -120,9 +120,9 @@ cannot be marked complete solely by a local run.
 
 | Environment / interface | Evidence / status |
 | --- | --- |
-| macOS arm64 / pyenv Python 3.14.10 | Sole local development/validation interpreter; see [current validation](python314-validation.md) and [earlier P0 tests](p0-validation.md) |
-| Linux/macOS × Python 3.11–3.14 | [Test workflow](../.github/workflows/test.yml); current hosted run still required |
-| macOS Homebrew / pinned Python | [Existing validation](homebrew-validation.md); P0 changes still need a new Homebrew/hosted run |
+| macOS arm64 / pyenv Python 3.14.10 | Local development interpreter, see [current validation](python314-validation.md) and [earlier P0 tests](p0-validation.md) |
+| Linux/macOS × Python 3.11–3.14 | [All eight jobs passed for d5bd589](https://github.com/KentoYana/BibDeskRAG/actions/runs/53106576527) |
+| macOS arm64 / Homebrew Python 3.14.11 | [Fresh install and local revision upgrade](homebrew-validation.md) passed for `d5bd589`, including reuse of indexes created by public v0.7.0 |
 | Intel Mac hardware | Not locally verified; no hardware claim follows from the CI OS name |
 | Official MCP SDK 2.3.0 | [Validation tool](../tools/validate_mcp_sdk.py), separate pinned environment |
 | Actual Codex client | [Earlier connection evidence](mcp-validation.md), [seven-tool evidence](semantic-validation.md); current P0 build not retested in a live user session |
@@ -143,7 +143,9 @@ cannot be marked complete solely by a local run.
 トランザクション内で更新します。元の抽出文・出典・正常な差分再利用を保持します。
 
 SDKは検証専用環境に固定し、意味検索は無効時の応答を確認します。
-実モデルの品質・性能や現行候補の実Codex接続を検証済みとはしません。
+実モデルでは別途、[Homebrew更新試験](homebrew-validation.md)で生成書誌を使い、
+日英8問の検索順位とベクトルの再利用を確認しました。実ライブラリでの品質・性能と
+現行候補の実Codex接続は未検証です。
 v1.0公開前には現行コミットのホストCI、Homebrew検証、実配布物のSHA照合が必要です。
 
 ## Additive index diagnostics / 索引診断の追加
