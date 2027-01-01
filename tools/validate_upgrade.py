@@ -12,7 +12,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 
+# v0.7.0 already stores the current table provenance. Only v0.6.0 needs a refresh.
+CSV_REFRESH_REQUIRED = {"0.6.0": True, "0.7.0": False}
+
+
 def validate(old_python: Path, app_python: Path, old_version: str) -> dict:
+    refresh_csv = CSV_REFRESH_REQUIRED[old_version]
     with TemporaryDirectory(prefix="bibdesk-rag-upgrade-") as directory:
         root = Path(directory).resolve()
         env = os.environ.copy()
@@ -73,9 +78,10 @@ def validate(old_python: Path, app_python: Path, old_version: str) -> dict:
         assert persisted == hashes([index])
 
         report = data(app_python, "--index", "update")
-        # The new table revision intentionally refreshes the generated CSV once.
-        assert report["files_extracted"] == 1 and report["files_reused"] == 0
-        assert data(app_python, "--index", "update")["files_extracted"] == 0
+        expected = (1, 0) if refresh_csv else (0, 1)
+        assert (report["files_extracted"], report["files_reused"]) == expected, report
+        repeated = data(app_python, "--index", "update")
+        assert (repeated["files_extracted"], repeated["files_reused"]) == (0, 1), repeated
         assert data(app_python, "--paper", "show", "Upgrade") == old_paper
         refreshed = data(app_python, "--paper", "search", "RecQ", "--scope", "fulltext")
         unchanged = ("citekey", "doi", "file_path", "source_type", "row_start", "row_end", "snippet")
@@ -98,7 +104,8 @@ def validate(old_python: Path, app_python: Path, old_version: str) -> dict:
             "candidate": cli(app_python, "--version").splitlines()[0],
             "old_index_read_before_update": True,
             "legacy_mcp_arguments_and_protocol": True,
-            "table_revision_refreshed_once_then_reused": True,
+            "table_revision_refreshed_once_then_reused": refresh_csv,
+            "unchanged_csv_reused_from_first_update": not refresh_csv,
             "logical_data_preserved": True,
             "sources_configuration_selection_unchanged": True,
             "subsequent_incremental_update": True,
@@ -109,7 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--old-python", type=Path, required=True)
     parser.add_argument("--app-python", type=Path, required=True)
-    parser.add_argument("--old-version", required=True)
+    parser.add_argument("--old-version", required=True, choices=CSV_REFRESH_REQUIRED)
     args = parser.parse_args()
     print(json.dumps(validate(args.old_python.absolute(), args.app_python.absolute(),
                               args.old_version), indent=2))

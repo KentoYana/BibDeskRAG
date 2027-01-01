@@ -133,9 +133,10 @@ xlrdの旧謝辞、olefileのPIL由来通知、MPL対象、lxmlや数値計算�
   pipの `[semantic]` での別版解決やIntel Macでの推論は今回未検証です。
 - 開発用editable環境はソースが0.7.0、配布メタデータが0.6.0でした。
   `Requires-Dist` は公開版0.7.0と同じです。開発環境を変更せず、版の照合には別のクリーン環境を使いました。
-- [旧版更新試験](../tools/validate_upgrade.py)は[v0.6.0を固定](../tools/requirements-upgrade-baseline.txt)し、
-  表の仕様変更による初回CSV再抽出を期待します。v0.7.0からは初回から再利用を期待するため、
-  CIに追加する際は両ケースを区別します。[索引互換性](compatibility.md)も参照してください。
+- [旧版更新試験](../tools/validate_upgrade.py)では、[v0.6.0](../tools/requirements-upgrade-migration.txt)
+  からは表の仕様変更により初回だけCSVを再抽出し、[v0.7.0](../tools/requirements-upgrade-baseline.txt)
+  からは初回から再利用することを確認します。[配布物のCI](../.github/workflows/package.yml)は
+  両ケースをsdistとwheelで検証します。[索引互換性](compatibility.md)も参照してください。
 - 抽出結果が変わる更新では対象形式の処理版とZIP再試行を確認します。SentenceTransformers、
   Transformers、PyTorchの版は[モデルの識別情報](../src/bibdesk_rag/embeddings.py)に含まれます。
   更新時は保存ベクトルの再利用条件と[検索品質・性能](search-benchmark.md)を再検証します。

@@ -34,12 +34,20 @@ jobs:
           "$RUNNER_TEMP/mcp-sdk/bin/python" -m pip install -r tools/requirements-mcp-sdk.txt
           "$RUNNER_TEMP/mcp-sdk/bin/python" tools/validate_mcp_sdk.py --app-python "$RUNNER_TEMP/wheel-test/bin/python"
           "$RUNNER_TEMP/mcp-sdk/bin/python" tools/validate_mcp_sdk.py --app-python "$RUNNER_TEMP/sdist-test/bin/python"
-      - name: Upgrade the previous public release's generated index
+      - name: Verify CSV migration and reuse across released versions
         run: |
-          python -m venv "$RUNNER_TEMP/previous-release"
-          "$RUNNER_TEMP/previous-release/bin/python" -m pip install -r tools/requirements-upgrade-baseline.txt
-          python tools/validate_upgrade.py --old-python "$RUNNER_TEMP/previous-release/bin/python" --old-version 0.6.0 --app-python "$RUNNER_TEMP/wheel-test/bin/python"
-          python tools/validate_upgrade.py --old-python "$RUNNER_TEMP/previous-release/bin/python" --old-version 0.6.0 --app-python "$RUNNER_TEMP/sdist-test/bin/python"
+          check_upgrade() {
+            local version="$1" requirements="$2"
+            local previous="$RUNNER_TEMP/previous-$version"
+            python -m venv "$previous"
+            "$previous/bin/python" -m pip install -r "$requirements"
+            for package in wheel sdist; do
+              python tools/validate_upgrade.py --old-python "$previous/bin/python" \
+                --old-version "$version" --app-python "$RUNNER_TEMP/$package-test/bin/python"
+            done
+          }
+          check_upgrade 0.6.0 tools/requirements-upgrade-migration.txt
+          check_upgrade 0.7.0 tools/requirements-upgrade-baseline.txt
       - uses: actions/upload-artifact@v4
         with:
           name: python-distributions

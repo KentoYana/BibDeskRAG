@@ -1,0 +1,2 @@
+# Last release before the table provenance revision. Its CSV must refresh once.
+bibdesk-rag @ https://github.com/KentoYana/BibDeskRAG/releases/download/v0.6.0/bibdesk_rag-0.6.0-py3-none-any.whl#sha256=dc1528de1f0e4892f5856ed05e99476b29d9a70adb92cc20810791af859c0966

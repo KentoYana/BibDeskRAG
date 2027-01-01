@@ -4,7 +4,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.7.1 — 2027-01-01
 
 - Suppress the misleading length warning when counting tokens to split long
   titles and abstracts for semantic search. Splitting preserves the full text.
@@ -189,7 +189,7 @@
 
 # 変更履歴
 
-## 未リリース
+## 0.7.1 — 2027-01-01（日本語）
 
 - 意味検索用に長いタイトルや要旨を分割する際、トークン数の計測時に出ていた
   不要な上限超過の警告を抑えました。分割時は全文を保持し、上限を超える文章や

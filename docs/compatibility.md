@@ -1,6 +1,6 @@
 # Compatibility and index upgrades
 
-This contract describes v0.7.0. See the [dependency audit](dependency-audit.md)
+This contract covers v0.7.0 and v0.7.1. See the [dependency audit](dependency-audit.md)
 for the Python constraints and the Homebrew wheel set. The first stable
 v1.0 release remains subject to the release gates below.
 
@@ -104,13 +104,17 @@ versions without executing archive code; tag builds additionally require an exac
 `v<version>` tag. SDK validation compares installed metadata, runtime, CLI and
 MCP serverInfo versions and checks response bounds, argument errors and hashes.
 
-`requirements-upgrade-baseline.txt` pins the actual v0.6.0 wheel URL and SHA-256.
-The workflow installs that release in a separate environment and validates its
-generated index with the installed candidate wheel and sdist. It checks reads
-before update, legacy MCP arguments/protocol, logical-data retention, a one-time
-CSV refresh followed by reuse, source/configuration/selection hashes, and a
-subsequent actual attachment change. Keep this migration case distinct from
-v0.7.0, whose unchanged CSV already has the current table revision.
+The package workflow installs two released wheels in separate environments.
+Each pin includes the public URL and SHA-256. Both the candidate wheel and
+sdist must read each generated index before updating it, preserve legacy MCP
+arguments and protocol, retain logical data, verify source, configuration and
+selection hashes, and detect a subsequent change to the attachment.
+
+- [v0.6.0](../tools/requirements-upgrade-migration.txt) predates the table revision.
+  The first update must refresh the CSV once and the next must reuse it.
+- [v0.7.0](../tools/requirements-upgrade-baseline.txt) already uses the current
+  table revision. Both updates must reuse the unchanged CSV.
+
 Synthetic schema-1 migration and rollback tests cover schema upgrades separately.
 
 Before publishing v1.0, require successful hosted CI for the candidate commit,
