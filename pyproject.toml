@@ -15,7 +15,9 @@ dependencies = [
   "bibdeskparser==0.8.1",
   "bibtexparser==2.0.0b9",
   "defusedxml==0.7.1",
-  "pypdf==6.21.4",
+  "pypdf==7.4.2",
+  # Prevent pip from keeping an older urllib3 via requests or habanero.
+  "urllib3==2.8.1",
   "fonttools==4.68.0",
   "cryptography==50.0.2",
   "openpyxl==3.1.5",
