@@ -12,6 +12,11 @@ PyPIのSHA-256と照合し、各組のライセンス本文の一致を確認し
 | [pypdf](https://pypi.org/project/pypdf/7.4.2/#files) | 6.21.4 → 7.4.2 | `f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59` | BSD-3-Clause |
 | [urllib3](https://pypi.org/project/urllib3/2.8.1/#files) | 2.8.0 → 2.8.1 | `e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95` | MIT |
 
+PyPI wheel SHA-256
+
+- pypdf 7.4.2　`50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7`
+- urllib3 2.8.1　`12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435`
+
 **PDF解析。** [pypdfの勧告](https://github.com/py-pdf/pypdf/security/advisories)では、
 [相互参照ストリーム](https://github.com/py-pdf/pypdf/security/advisories/GHSA-5chg-c4f3-fw2p)
 は7.1.1未満、CMapは[7.2.0未満](https://github.com/py-pdf/pypdf/security/advisories/GHSA-vxwm-8m4v-3m2w)と
