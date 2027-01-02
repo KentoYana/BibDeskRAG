@@ -3,7 +3,7 @@
   "machine": "arm64",
   "python": "3.14.10",
   "pypdf": "7.4.2",
-  "pdftotext": "/opt/homebrew/bin/pdftotext",
+  "pdftotext": "pdftotext",
   "test_limits": {
     "stream_parsing_work_maximum_count": 64,
     "zlib_maximum_output_length": 128

@@ -145,6 +145,11 @@ def test_sdist_rejects_absolute_paths_in_evaluation_reports(tmp_path, report):
     assert "synthetic" not in str(exc.value)
 
 
+def test_checked_in_reports_do_not_include_absolute_paths():
+    for report in (ROOT / "docs").rglob("*.json"):
+        checks.check_report_paths(json.loads(report.read_bytes()))
+
+
 def test_sdist_requires_matching_pyproject_and_license_notices(tmp_path):
     path = tmp_path / "source.tar.gz"
     files = sdist_files()

@@ -132,7 +132,7 @@ def main():
     )
     print(json.dumps({
         "os": sys.platform, "machine": platform.machine(), "python": platform.python_version(),
-        "pypdf": pypdf.__version__, "pdftotext": str(binary), "test_limits": SMALL_LIMITS,
+        "pypdf": pypdf.__version__, "pdftotext": Path(binary).name, "test_limits": SMALL_LIMITS,
         "poll_seconds": worker.POLL_SECONDS, "cases": cases, "totals": totals,
         "largest_child_maxrss_bytes": high_water * (1 if sys.platform == "darwin" else 1024),
     }, indent=2))
