@@ -128,6 +128,11 @@ class IndexProgressBar:
             line = "Embedding title/abstract on local CPU..."
         elif event.phase == "committing":
             line = "Saving index..."
+        elif event.phase == "done" and event.files_failed:
+            line = (
+                f"Index saved with issues in {event.files_failed}/{event.files_total} files"
+                f" | papers {event.papers_done}/{event.papers_total}"
+            )
         else:
             total = event.papers_total + event.files_total
             completed = event.papers_done + event.files_done
@@ -228,5 +233,5 @@ class IndexDiagnostics(logging.Handler):
                 print(f"Parser diagnostics: {self.count} warning/error messages.", file=self.stream)
                 for sample in self.samples:
                     print(f"  {sample}", file=self.stream)
-                print("Use --verbose to see parser diagnostics as they occur.", file=self.stream)
+                print("Use --verbose to see attachment details and worker warning samples.", file=self.stream)
         self.close()

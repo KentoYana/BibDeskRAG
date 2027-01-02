@@ -160,7 +160,7 @@ function renderCard(card, mode) {
       if (hit.title_only) excerpt.append(element("span", "Title only · no abstract", "badge"));
     } else if (hit.chunk_id) {
       excerpt.append(element("p", hit.snippet || ""));
-      const location = [hit.file_path, hit.member_path, hit.sheet_name,
+      const location = [hit.file_path, hit.member_path, hit.sheet_name, hit.extraction_method,
         hit.page_start ? `PDF pages ${hit.page_start}–${hit.page_end}` : "",
         hit.row_start ? `Rows ${hit.row_start}–${hit.row_end}` : "", `Chunk ${hit.chunk_id}`].filter(Boolean);
       excerpt.append(element("div", location.join(" · "), "provenance"));

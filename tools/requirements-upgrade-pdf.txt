@@ -1,0 +1,2 @@
+# Last public release before PDF revision 3. Verified GitHub release asset digest.
+bibdesk-rag @ https://github.com/KentoYana/BibDeskRAG/releases/download/v0.7.1/bibdesk_rag-0.7.1-py3-none-any.whl#sha256=508741d788cc6677b397189f5ca0aca9083c9a61753ce9fe226cee10c8492f79

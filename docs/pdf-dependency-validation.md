@@ -1,6 +1,6 @@
 # PDF dependency validation — 2026-11-14
 
-Current local execution policy: use only pyenv Python 3.14.10, explicitly
+The November 2026 local validation used pyenv Python 3.14.10, explicitly
 authorized by the user after the earlier Python 3.12.13 restriction.
 `.python-version` and the development venv now select that interpreter.
 The tables below retain the earlier execution history; the current rerun is
@@ -57,8 +57,8 @@ Git-ignored `.local/pdf-dependencies/` directory. Runtime source locks contain
 
 ## 日本語
 
-現在の作業方針：利用者が導入・許可したpyenvのPython 3.14.10だけを開発・
-ローカル検証に使います。以前の3.12.13指定を置き換え、`.python-version` と
+2026年11月時点では利用者が導入・許可したpyenvのPython 3.14.10だけを開発・
+ローカル検証に使用しました。以前の3.12.13指定を置き換え、`.python-version` と
 開発venvも統一します。以下の表は従来の実行記録であり、移行後の再検証結果は
 [Python 3.14検証](python314-validation.md)に記録します。Homebrewの別Pythonを
 ローカル検証に流用しません。

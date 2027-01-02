@@ -7,17 +7,35 @@ on:
 permissions:
   contents: read
 jobs:
-  distributions:
+  build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
       - run: python -m pip install build
       - run: python -m build
       - run: python tools/bundle_build_resources.py --output dist/bibdesk-rag-build-wheels.tar.gz
       - run: python tools/check_release.py --dist-dir dist
+      - run: cat dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/*
+  distributions:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist
+      - run: cd dist && shasum -a 256 -c SHA256SUMS
       - run: |
           python -m venv "$RUNNER_TEMP/wheel-test"
           "$RUNNER_TEMP/wheel-test/bin/python" -m pip install dist/*.whl
@@ -48,34 +66,85 @@ jobs:
           }
           check_upgrade 0.6.0 tools/requirements-upgrade-migration.txt
           check_upgrade 0.7.0 tools/requirements-upgrade-baseline.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: python-distributions
-          path: dist/*
+          check_upgrade 0.7.1 tools/requirements-upgrade-pdf.txt
   homebrew:
+    needs: build
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, upgrade]
+    env:
+      FORMULA: local/bibdesk-rag-test/bibdesk-rag
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14.10'
-      - run: python -m pip install build
-      - run: python -m build
-      - run: python tools/bundle_build_resources.py --output dist/bibdesk-rag-build-wheels.tar.gz
-      - run: python tools/check_release.py --dist-dir dist
-      - name: Generate local-only Formula
+          python-version: '3.14.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist
+      - run: cd dist && shasum -a 256 -c SHA256SUMS
+      - name: Create an empty runner-local tap
         run: |
           brew tap-new local/bibdesk-rag-test
-          python tools/generate_formula.py --version "$(python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')" --homepage "https://github.com/$GITHUB_REPOSITORY" --local-sdist dist/bibdesk_rag-*.tar.gz --local-build-wheels dist/bibdesk-rag-build-wheels.tar.gz --output "$(brew --repository local/bibdesk-rag-test)/Formula/bibdesk-rag.rb"
-      - name: Trust the generated test Formula only
-        run: brew trust --formula local/bibdesk-rag-test/bibdesk-rag
-      - run: brew style local/bibdesk-rag-test/bibdesk-rag
-      - run: brew install --build-from-source local/bibdesk-rag-test/bibdesk-rag
-      - run: brew audit --strict local/bibdesk-rag-test/bibdesk-rag
-      - run: brew test local/bibdesk-rag-test/bibdesk-rag
-      - name: Preserve user data across a Formula revision upgrade
+          echo "RB=$(brew --repository local/bibdesk-rag-test)/Formula/bibdesk-rag.rb" >> "$GITHUB_ENV"
+      - name: Install published 0.7.1 and create the generated library
+        if: matrix.scenario == 'upgrade'
         run: |
-          python tools/package_smoke.py --workdir "$RUNNER_TEMP/brew-data"
-          python -c 'import pathlib, subprocess; p=pathlib.Path(subprocess.check_output(["brew", "--repository", "local/bibdesk-rag-test"], text=True).strip())/"Formula/bibdesk-rag.rb"; p.write_text(p.read_text().replace("  license \"MIT\"", "  license \"MIT\"\n  revision 1"))'
-          brew upgrade --build-from-source local/bibdesk-rag-test/bibdesk-rag
-          python tools/package_smoke.py --verify-existing --workdir "$RUNNER_TEMP/brew-data"
+          curl --fail --silent --show-error --retry 3 \
+            https://raw.githubusercontent.com/KentoYana/homebrew-tap/f05c448fd389a270ea8fb6b91c00c643288cfc90/Formula/bibdesk-rag.rb \
+            -o "$RB"
+          echo "ddf3ab9a522d194087a6851193e94c696f30ea135f70a414940de25238c2d299  $RB" | shasum -a 256 -c -
+          brew trust --formula "$FORMULA"
+          brew install --build-from-source "$FORMULA"
+          keg=$(brew --prefix "$FORMULA")
+          "$keg/libexec/bin/python" -I .github/scripts/homebrew.py baseline "$keg"
+          python -m pip --python "$keg/libexec/bin/python" check
+          python "$keg/share/bibdesk-rag/package_smoke.py" --workdir "$RUNNER_TEMP/brew-data" \
+            --command "$keg/bin/bibdesk-rag" --mcp-command "$keg/bin/bibdesk-rag-mcp"
+          python -I .github/scripts/homebrew.py save "$keg"
+      - name: Render the candidate in the same local tap
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')
+          python tools/generate_formula.py --version "$version" --homepage "https://github.com/$GITHUB_REPOSITORY" \
+            --local-sdist dist/bibdesk_rag-*.tar.gz --local-build-wheels dist/bibdesk-rag-build-wheels.tar.gz \
+            --output "$RB"
+          brew trust --formula "$FORMULA"
+          brew style "$FORMULA"
+      - name: Fresh candidate install
+        if: matrix.scenario == 'fresh'
+        run: brew install --build-from-source "$FORMULA"
+      - name: Upgrade the published keg
+        if: matrix.scenario == 'upgrade'
+        run: brew upgrade --build-from-source "$FORMULA"
+      - name: Verify the installed candidate
+        run: |
+          keg=$(brew --prefix "$FORMULA")
+          "$keg/libexec/bin/python" -I .github/scripts/homebrew.py candidate "$keg"
+          python -m pip --python "$keg/libexec/bin/python" check
+          brew audit --strict "$FORMULA"
+          brew test "$FORMULA"
+      - name: Verify migration and reinstall with the same sources and index
+        if: matrix.scenario == 'upgrade'
+        run: |
+          verify_existing() {
+            local keg
+            keg=$(brew --prefix "$FORMULA")
+            python -I .github/scripts/homebrew.py "$1" "$keg"
+            python tools/package_smoke.py --verify-existing --workdir "$RUNNER_TEMP/brew-data" \
+              --command "$keg/bin/bibdesk-rag" --mcp-command "$keg/bin/bibdesk-rag-mcp"
+          }
+          verify_existing upgrade
+          python -I .github/scripts/homebrew.py save "$(brew --prefix "$FORMULA")"
+          brew reinstall --build-from-source "$FORMULA"
+          keg=$(brew --prefix "$FORMULA")
+          "$keg/libexec/bin/python" -I .github/scripts/homebrew.py candidate "$keg"
+          python -m pip --python "$keg/libexec/bin/python" check
+          verify_existing reinstall
+          brew test "$FORMULA"

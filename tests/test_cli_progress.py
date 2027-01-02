@@ -16,6 +16,7 @@ import pytest
 from bibdesk_rag import cli
 from bibdesk_rag.config import init_config
 from bibdesk_rag.embeddings import SentenceTransformerBackend
+from bibdesk_rag.extractors import ExtractionResult
 from bibdesk_rag.indexer import IndexProgress
 from bibdesk_rag.progress import (
     IndexProgressBar, model_loading_progress, suppress_macos_redirect_warning,
@@ -163,6 +164,40 @@ def test_redirected_default_output_stays_text_without_progress(progress_library,
     assert "Warning" not in stderr
     assert "\x1b" not in stdout + stderr
     assert "\r" not in stderr
+
+
+@pytest.mark.parametrize("status", ["timeout", "resource-limit"])
+def test_extraction_limit_is_visible_on_commit_and_reuse_until_selective_retry(
+    progress_library, monkeypatch, status
+):
+    config, _, _ = progress_library
+    monkeypatch.setattr("bibdesk_rag.progress.shutil.get_terminal_size",
+                        lambda **kwargs: os.terminal_size((80, 24)))
+    calls = []
+
+    def stopped(path, options):
+        calls.append(path)
+        return ExtractionResult(status=status, error="Synthetic worker stopped")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("bibdesk_rag.indexer.extract_file", stopped)
+        for action in ("rebuild", "update"):
+            code, stdout, stderr = invoke(patch, config, action)
+            assert code == 0  # The transaction committed with an attachment issue.
+            assert "saved with attachment issues" in stdout
+            assert "Index saved with issues in 1/1 files" in stderr
+            assert "complete." not in stdout and "100%" not in stderr
+            assert "ignore these warnings" not in stderr
+            assert f"{status}=1" in stderr
+            assert f"--index update --retry-status {status}" in stderr
+            assert "--retry-attachment ID" in stderr
+            assert ("Synthetic worker stopped" in stderr) == (action == "rebuild")
+            assert len(calls) == 1
+
+    code, stdout, stderr = invoke(monkeypatch, config, "update", "--retry-status", status)
+    assert code == 0 and "Update complete." in stdout
+    assert "1 resolved" in stdout
+    assert "100%" in stderr and "Warning" not in stderr
 
 
 @pytest.mark.parametrize(
@@ -315,14 +350,14 @@ def test_warning_layout_explanations_and_terminal_color_policy(
     assert ("\x1b[1;36mSummary\x1b[0m" in stdout) is expected
     if expected:
         assert "\x1b[33mfont.pdf\x1b[0m" in stderr
-        assert "\x1b[32mUpdate complete.\x1b[0m" in stdout
+        assert "\x1b[33mUpdate saved with attachment issues.\x1b[0m" in stdout
     else:
         assert "\x1b" not in stdout + stderr
     if "Indexed" in stderr:
         assert "\n\n" + ("\x1b[1;33m" if expected else "") + "Warning" in stderr
     else:
         assert stderr.startswith("\nWarning")
-    assert "you can ignore these warnings" in stderr
+    assert "you can ignore these warnings" not in stderr
     assert "will not appear in full-text search results" in stderr
     assert "Showing 3 of 3" in stderr
     assert "conflicting font definitions" in stderr
@@ -379,6 +414,7 @@ def test_failure_or_interrupt_finishes_progress_line_without_false_completion(
     code, stdout, stderr = invoke(monkeypatch, config, "rebuild")
     assert code == expected_code
     assert "complete" not in stdout.lower()
+    assert "100%" not in stderr and "Indexing stopped" in stderr
     assert "\r" in stderr
     assert stderr.endswith("\n")
     assert (logger.level, logger.propagate, logger.disabled, logger.handlers) == previous

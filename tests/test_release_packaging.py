@@ -7,14 +7,37 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 
+from packaging.version import Version
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("release_checks", ROOT / "tools/check_release.py")
 checks = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checks)
+
+
+@pytest.mark.parametrize("name,minimum", [("pypdf", "7.4.2"), ("urllib3", "2.8.1")])
+def test_security_pins_match_formula_and_notices(name, minimum):
+    homebrew = ROOT / "packaging/homebrew"
+    resources = json.loads((homebrew / "resources.json").read_text())["resources"]
+    item, = [r for r in resources if r["name"] == name]
+    version = item["version"]
+    assert Version(version) >= Version(minimum)
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert f"{name}=={version}" in project["dependencies"]
+    assert item["metadata_url"] == f"https://pypi.org/pypi/{name}/{version}/json"
+    assert item["url"].endswith(f"/{name}-{version}.tar.gz")
+    formula = (homebrew / "Formula/bibdesk-rag.rb").read_text()
+    assert (
+        f'  resource "{name}" do\n    url "{item["url"]}"\n'
+        f'    sha256 "{item["sha256"]}"\n  end'
+    ) in formula
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
+    row = f'| [{name}](https://pypi.org/project/{name}/{version}/) | {version} | {item["license"]} |'
+    assert notices.count(row) == 2  # English and Japanese
 
 
 def write_tar(path, files):
@@ -106,6 +129,25 @@ def test_sdist_rejects_private_data_and_escaping_members(tmp_path, name):
     write_tar(path, files)
     with path.open("rb") as stream, pytest.raises(ValueError):
         checks.check_sdist(stream, "0.1.0")
+
+
+@pytest.mark.parametrize("report", [
+    {"reports": [{"source_sha256": {"/synthetic/example.bib": "abc"}}]},
+    {"report": {"index": r"C:\synthetic\example.sqlite3"}},
+])
+def test_sdist_rejects_absolute_paths_in_evaluation_reports(tmp_path, report):
+    path = tmp_path / "source.tar.gz"
+    files = sdist_files()
+    files["bibdesk_rag-0.1.0/docs/results.json"] = json.dumps(report).encode()
+    write_tar(path, files)
+    with path.open("rb") as stream, pytest.raises(ValueError, match="Absolute path") as exc:
+        checks.check_sdist(stream, "0.1.0")
+    assert "synthetic" not in str(exc.value)
+
+
+def test_checked_in_reports_do_not_include_absolute_paths():
+    for report in (ROOT / "docs").rglob("*.json"):
+        checks.check_report_paths(json.loads(report.read_bytes()))
 
 
 def test_sdist_requires_matching_pyproject_and_license_notices(tmp_path):

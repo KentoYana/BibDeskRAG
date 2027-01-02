@@ -128,6 +128,8 @@ def extract_office(source: BinaryIO, suffix: str, options: ExtractionOptions,
         return ExtractionResult(chunks, ("partial" if incomplete else "ok") if chunks else "no_text",
                                 "Embedded altChunk content is not parsed" if incomplete
                                 else (None if chunks else "No document text"))
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(chunks, "partial" if chunks else "error",
                                 f"{type(exc).__name__}: {exc}")

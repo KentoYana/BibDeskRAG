@@ -129,7 +129,7 @@ bibdesk-rag --temp "/absolute/path/to/other.toml" --index update
 
 結果の既定形式は `text` です。ファイル・パイプへ渡す場合も同じ形式です。機械処理には `--format json` を明示してください。`--format bibtex` は `--paper show` 専用です。
 
-`--index update/rebuild` の進捗は標準エラー出力、結果は標準出力です。両方が端末につながり、`TERM=dumb` でない場合に進捗バーを表示します。保存が完了してから100%を表示します。抽出試行数は本文の抽出成功数ではなく、未対応形式や本文なしも含みます。
+`--index update/rebuild` の進捗は標準エラー出力、結果は標準出力です。両方が端末につながり、`TERM=dumb` でない場合に進捗バーを表示します。保存後、問題がなければ100%、問題が残れば再利用分を含む該当添付数を表示します。抽出試行数には未対応形式や本文なしも含みます。
 
 意味検索が有効な場合、モデル読み込みと索引処理のバーは同じ書式で別々の行に表示します。完了したモデル読み込みの行を残し、その下で索引処理を更新します。
 
@@ -143,7 +143,7 @@ Indexed         [####################] 100% | files 1560/1560, papers 1718/1718
 | 指定なし | テキスト結果。索引処理では端末に進捗と短い要約、要確認事項は最大3例 |
 | `--format json` | 全件の集計・要確認事項をJSON出力。進捗バーなし |
 | `--no-progress` | 索引処理・モデル読み込みの進捗バーを無効化 |
-| `--verbose` | 索引処理の警告・要確認事項を標準エラー出力へすべて表示 |
+| `--verbose` | 書誌解析の警告と添付診断を標準エラーへ表示。本文パーサーの診断はワーカーごとに総件数と最大3例 |
 
 `--verbose` と `--no-progress` は索引の更新・再構築用です。`--format json --verbose` の併用も可能で、警告はJSONに混ざりません。再抽出せずに状態を調べるには `--index status` や `--paper attachments KEY` を使います。
 
@@ -179,7 +179,7 @@ bibdesk-rag --index update --verify-hashes
 bibdesk-rag --index rebuild
 ```
 
-差分更新はエントリ・添付リンクを同期し、サイズとナノ秒mtimeが同じ添付の再読込を省略します。変更候補だけSHA-256を計算し、内容が同じなら既存chunk IDを再利用します。`--verify-hashes` はサイズ・mtimeが同じファイルも検査します。抽出設定の変更や `rebuild` は再抽出します。文献キー変更は旧・新両方で一意なDOIの場合だけ内部IDを維持します。
+差分更新はエントリ・添付リンクを同期し、サイズとナノ秒mtimeが同じ添付の再読込を省略します。変更候補だけSHA-256を計算し、内容が同じなら既存chunk IDを再利用します。`--verify-hashes` はサイズ・mtimeが同じファイルも検査します。抽出方式の変更や `rebuild` は再抽出します。文献キー変更は旧・新両方で一意なDOIの場合だけ内部IDを維持します。
 
 同じ正規化済みパスを複数文献が参照しても抽出は1回です。書き込みはトランザクションで行い、致命的エラーでは以前の索引を保持します。個別の欠損・抽出不能ファイルはエラーとして記録し、消えた資料の古い本文は検索対象から除去します。
 
@@ -351,7 +351,7 @@ Extraction values are listed in [config.example.toml](../config.example.toml); e
 
 Results default to `text`, including in files/pipes. Specify `--format json` for machine processing. `--format bibtex` is only valid for `--paper show`.
 
-For `--index update/rebuild`, progress goes to standard error and results to standard output. A bar appears when both streams are terminals and `TERM` is not `dumb`. It reaches 100% only after commit. Extraction attempts include unsupported/no-text files and do not equal successful extractions.
+For `--index update/rebuild`, progress goes to standard error and results to standard output. A bar appears when both streams are terminals and `TERM` is not `dumb`. After commit, it shows 100% if no issues remain. Otherwise it shows the affected file count, including reused results. Extraction attempts include unsupported/no-text files.
 
 When semantic search is enabled, model loading and indexing use matching bars on separate lines. The completed model-loading line remains above the updating index line. JSON, redirected output, `--no-progress` and `--verbose` suppress both bars.
 
@@ -360,7 +360,7 @@ When semantic search is enabled, model loading and indexing use matching bars on
 | None | Text results; terminal indexing shows progress, a short summary and at most three issue examples |
 | `--format json` | Complete aggregate/issue report as JSON; no progress bar |
 | `--no-progress` | Disable the indexing and model-loading progress bars |
-| `--verbose` | All indexing warnings/issues on standard error |
+| `--verbose` | Bibliography warnings and attachment diagnostics on standard error. Each worker reports a parser diagnostic count and up to three samples. |
 
 `--verbose` and `--no-progress` apply to update/rebuild. `--format json --verbose` is supported; warnings do not contaminate JSON. Inspect states without re-extraction using `--index status` or `--paper attachments KEY`.
 
@@ -396,7 +396,7 @@ bibdesk-rag --index update --verify-hashes
 bibdesk-rag --index rebuild
 ```
 
-Updates synchronize entries and attachment links, skipping attachment reads when size and nanosecond mtime match. Only possible changes are SHA-256 hashed; identical content reuses chunk IDs. `--verify-hashes` also checks stat-identical files. Extraction-setting changes and rebuilds force re-extraction. Citekey changes preserve internal IDs only when the DOI is unique in both old and new data.
+Updates synchronize entries and attachment links, skipping attachment reads when size and nanosecond mtime match. Only possible changes are SHA-256 hashed; identical content reuses chunk IDs. `--verify-hashes` also checks stat-identical files. Extraction policy changes and rebuilds force re-extraction. Citekey changes preserve internal IDs only when the DOI is unique in both old and new data.
 
 A normalized path shared by several papers is extracted once. Writes are transactional; fatal errors retain the previous index. Individual missing/unextractable files are recorded as errors, and stale text from disappeared sources is removed from search.
 
@@ -443,11 +443,20 @@ Use `--setup` for the semantic/model choice, `--semantic download` for explicit 
 
 ## 索引状態と再試行 / Index status and retry
 
-`--index update --retry-status error` で同じ内容の失敗添付を再抽出できます。
-対象指定・残存問題の見方・鮮度未確認の意味は [ガイド](index-status-retry.md) を参照してください。
+一次抽出は添付ごとに別プロセスで実行します。`[extraction]` の既定値は
+`worker_timeout_seconds = 120`、`worker_memory_mb = 1024`（MiB）です。
+この2項目の変更だけでは再抽出しません。原因を確認後、同じ設定で
+`--index update --retry-status timeout` を実行します。メモリ・出力超過には
+`resource-limit`、異常終了には `error` を指定し、1件に絞るには `--retry-attachment ID`
+を追加します。[OS別の制限と復旧手順](index-status-retry.md)も参照してください。
 
-Use `--index update --retry-status error` to re-extract unchanged failed attachments.
-See the [guide](index-status-retry.md) for target selection, remaining issues and unverified freshness.
+Primary extraction uses a separate process per attachment. The `[extraction]`
+defaults are `worker_timeout_seconds = 120` and `worker_memory_mb = 1024` (MiB).
+Changing these alone preserves saved results. After checking the cause, use
+`--index update --retry-status timeout` with the same configuration. Substitute
+`resource-limit` for memory/output limits or `error` for abnormal exits.
+Add `--retry-attachment ID` to restrict retries to one file.
+See [OS limits and recovery](index-status-retry.md).
 
 ## Contextの検索範囲 / Context scopes
 

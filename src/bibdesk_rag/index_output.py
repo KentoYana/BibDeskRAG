@@ -43,13 +43,23 @@ def _parser_description(message):
 def print_index_warnings(result, diagnostics, *, verbose=False):
     stream = sys.stderr
     issues = result["errors"]
-    if not issues and not diagnostics.count:
+    remaining = result.get("remaining_issues", {})
+    limits = [state for state in ("timeout", "resource-limit") if remaining.get(state)]
+    if not issues and not diagnostics.count and not limits:
         return
     print(file=stream)
     print(_style("Warning", "1;33", stream), file=stream)
-    print("Some attachments could not be fully indexed." if issues else
+    print("Some attachments could not be fully indexed." if issues or limits else
           "PDF or bibliography parsing produced warnings.", file=stream)
-    print("If your searches are working as expected, you can ignore these warnings.", file=stream)
+    if limits:
+        print("Files stopped by limits (including reused results): "
+              + ", ".join(f"{state}={remaining[state]}" for state in limits), file=stream)
+        print("Review the cause before retrying with the same configuration.", file=stream)
+        print("  bibdesk-rag --index update "
+              + " ".join(f"--retry-status {state}" for state in limits), file=stream)
+        print("Add --retry-attachment ID to restrict the retry to one file.", file=stream)
+    elif not issues:
+        print("If your searches are working as expected, you can ignore these warnings.", file=stream)
     print("Text that could not be extracted will not appear in full-text search results.",
           file=stream)
     if issues:
@@ -73,13 +83,14 @@ def print_index_warnings(result, diagnostics, *, verbose=False):
         for sample in diagnostics.samples:
             print("  • " + single_line(_parser_description(sample)), file=stream)
     print(file=stream)
-    if issues:
+    if issues or limits:
         print(_style("Inspect an attachment: bibdesk-rag --paper attachments KEY --format json",
                      "90", stream), file=stream)
-        print(_style("Use the same configuration; add --format json to an update for all issue details.",
-                     "90", stream), file=stream)
-    if not verbose:
-        print(_style("Show full diagnostics during an update: add --verbose", "90", stream),
+    if issues:
+        print(_style("Add --format json to an update for details of that run.", "90", stream),
+              file=stream)
+    if not verbose and (issues or diagnostics.count):
+        print(_style("Show attachment details and worker warning samples: add --verbose", "90", stream),
               file=stream)
     stream.flush()
 
@@ -88,7 +99,10 @@ def print_index_summary(result, label):
     stream = sys.stdout
     print()
     print(_style("Summary", "1;36", stream))
-    print(_style(f"{label} complete.", "32", stream))
+    if result.get("remaining_issues") or result["errors"]:
+        print(_style(f"{label} saved with attachment issues.", "33", stream))
+    else:
+        print(_style(f"{label} complete.", "32", stream))
     print(f"  Papers:       {result['papers_added']} added, {result['papers_changed']} changed, "
           f"{result['papers_deleted']} deleted, {result['papers_renamed']} renamed.")
     print(f"  Attachments:  {result['files_extracted']} extraction attempts, "

@@ -4,6 +4,14 @@
 
 # Third-party notices
 
+## Optional external PDF tool
+
+A user may enable an independently installed [Poppler pdftotext](https://poppler.freedesktop.org/)
+command. [Homebrew lists Poppler](https://formulae.brew.sh/formula/poppler)
+as GPL-2.0-only OR GPL-3.0-only. BibDeskRAG does not link, bundle, install or
+download it. The user chooses whether to enable the separate executable.
+Review upstream licenses before any redistribution.
+
 ## PDF dependencies added after 0.5.0
 
 - `fonttools==4.68.0`: MIT; used by pypdf to decode embedded CFF Type1 fonts.
@@ -85,7 +93,11 @@ BibDeskRAG application code is MIT-licensed. Dependencies retain their own licen
 this project does not relicense them. The table below records the exact tested
 runtime set. `packaging/homebrew/resources.json` contains immutable source URLs,
 versions, SHA-256 checksums, and the public PyPI metadata URL for each package.
-The lock was verified by downloading every source archive on 2026-11-01.
+The original lock was verified by downloading every source archive on 2026-11-01.
+For the unreleased security update on 2027-01-02, we verified the PyPI hashes of
+the pypdf 7.4.2 and urllib3 2.8.1 sdists and wheels. Each wheel retains the same
+license text as its sdist (BSD-3-Clause and MIT, respectively). Preserve both
+licenses and copyright notices on redistribution.
 Installed distribution LICENSE/NOTICE files were also inspected where metadata
 was absent or ambiguous (PySocks, socksio, tomli-w, lxml, tqdm).
 
@@ -111,7 +123,7 @@ was absent or ambiguous (PySocks, socksio, tomli-w, lxml, tqdm).
 | [openpyxl](https://pypi.org/project/openpyxl/3.1.5/) | 3.1.5 | MIT |
 | [packaging](https://pypi.org/project/packaging/26.3/) | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | [pylatexenc](https://pypi.org/project/pylatexenc/2.11/) | 2.11 | MIT |
-| [pypdf](https://pypi.org/project/pypdf/6.21.4/) | 6.21.4 | BSD-3-Clause |
+| [pypdf](https://pypi.org/project/pypdf/7.4.2/) | 7.4.2 | BSD-3-Clause |
 | [pysocks](https://pypi.org/project/pysocks/1.7.1/) | 1.7.1 | BSD-3-Clause |
 | [requests](https://pypi.org/project/requests/2.34.2/) | 2.34.2 | Apache-2.0 |
 | [socksio](https://pypi.org/project/socksio/1.0.0/) | 1.0.0 | MIT |
@@ -119,7 +131,7 @@ was absent or ambiguous (PySocks, socksio, tomli-w, lxml, tqdm).
 | [tqdm](https://pypi.org/project/tqdm/4.70.1/) | 4.70.1 | MPL-2.0 AND MIT |
 | [truststore](https://pypi.org/project/truststore/0.10.5/) | 0.10.5 | MIT |
 | [typing-extensions](https://pypi.org/project/typing-extensions/4.16.0/) | 4.16.0 | PSF-2.0 |
-| [urllib3](https://pypi.org/project/urllib3/2.8.0/) | 2.8.0 | MIT |
+| [urllib3](https://pypi.org/project/urllib3/2.8.1/) | 2.8.1 | MIT |
 
 The MIT, BSD, Apache, and PSF licenses permit redistribution alongside MIT
 application code, subject to retaining their notices. Certifi and parts of tqdm
@@ -241,6 +253,13 @@ wheel and source archive do not vendor these packages.
 
 # 第三者ライセンスと依存一覧
 
+## 任意の外部PDFツール
+
+利用者が別途導入したPopplerの `pdftotext` を任意で呼び出せます。
+[Homebrewの表示](https://formulae.brew.sh/formula/poppler)は
+GPL-2.0-only OR GPL-3.0-onlyです。リンク・同梱・自動導入・ダウンロードは
+行いません。再配布を検討するときは上流のライセンス条件を確認してください。
+
 ## 0.5.0以降に追加したPDF依存
 
 fonttools 4.68.0（MIT）、cryptography 50.0.2（Apache-2.0 OR BSD-3-Clause）と、
@@ -254,7 +273,7 @@ Rust/OpenSSL/libffi、隔離ビルド用maturin 1.16.0と関連wheelも、上記
 
 olefile 0.47（BSD-2-ClauseおよびPIL由来の許諾通知）とxlrd 2.0.2（BSD-3-Clauseおよび旧広告・謝辞条項）を追加します。2026-11-14にsdistのPyPI SHA-256と完全なLICENSEを確認しました。再配布時は上記英語節を含む全通知とxlrdの謝辞を保持してください。アプリ本体へのコード同梱や実行時ダウンロードは行いません。
 
-BibDeskRAG本体はMITライセンスです。依存はそれぞれのライセンスを保持し、本プロジェクトは再ライセンスしません。以下は検証した正確な実行時依存です。`packaging/homebrew/resources.json` に各パッケージの固定ソースURL、版、SHA-256、公開PyPIメタデータURLがあります。2026-11-01に全ソースをダウンロードしてlockを検証しました。メタデータが不足・曖昧なPySocks、socksio、tomli-w、lxml、tqdmはインストール済みLICENSE/NOTICEも確認しました。
+BibDeskRAG本体はMITライセンスです。依存はそれぞれのライセンスを保持し、本プロジェクトは再ライセンスしません。以下は検証した正確な実行時依存です。`packaging/homebrew/resources.json` に各パッケージの固定ソースURL、版、SHA-256、公開PyPIメタデータURLがあります。2026-11-01に当初の全ソースをダウンロードしてlockを検証しました。2027-01-02の未公開更新では、pypdf 7.4.2（BSD-3-Clause）とurllib3 2.8.1（MIT）のsdistおよびwheelをPyPIのSHA-256と照合し、各組のライセンス本文の一致を確認しました。再配布時は著作権表示とライセンスを保持してください。メタデータが不足・曖昧なPySocks、socksio、tomli-w、lxml、tqdmはインストール済みLICENSE/NOTICEも確認しました。
 
 | パッケージ | 版 | ライセンス |
 | --- | --- | --- |
@@ -278,7 +297,7 @@ BibDeskRAG本体はMITライセンスです。依存はそれぞれのライセ�
 | [openpyxl](https://pypi.org/project/openpyxl/3.1.5/) | 3.1.5 | MIT |
 | [packaging](https://pypi.org/project/packaging/26.3/) | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | [pylatexenc](https://pypi.org/project/pylatexenc/2.11/) | 2.11 | MIT |
-| [pypdf](https://pypi.org/project/pypdf/6.21.4/) | 6.21.4 | BSD-3-Clause |
+| [pypdf](https://pypi.org/project/pypdf/7.4.2/) | 7.4.2 | BSD-3-Clause |
 | [pysocks](https://pypi.org/project/pysocks/1.7.1/) | 1.7.1 | BSD-3-Clause |
 | [requests](https://pypi.org/project/requests/2.34.2/) | 2.34.2 | Apache-2.0 |
 | [socksio](https://pypi.org/project/socksio/1.0.0/) | 1.0.0 | MIT |
@@ -286,7 +305,7 @@ BibDeskRAG本体はMITライセンスです。依存はそれぞれのライセ�
 | [tqdm](https://pypi.org/project/tqdm/4.70.1/) | 4.70.1 | MPL-2.0 AND MIT |
 | [truststore](https://pypi.org/project/truststore/0.10.5/) | 0.10.5 | MIT |
 | [typing-extensions](https://pypi.org/project/typing-extensions/4.16.0/) | 4.16.0 | PSF-2.0 |
-| [urllib3](https://pypi.org/project/urllib3/2.8.0/) | 2.8.0 | MIT |
+| [urllib3](https://pypi.org/project/urllib3/2.8.1/) | 2.8.1 | MIT |
 
 MIT、BSD、Apache、PSFはnotice保持などの条件の下でMIT本体と併せた再配布を認めます。Certifiとtqdmの一部はMPL-2.0で、上流のライセンス・ソース情報を保持し、対象ファイルの変更をMPLで利用可能にする必要があります。本プロジェクトはその対象ファイルを変更していません。pip/Homebrew導入では各配布のメタデータ・ライセンスを保持します。統合バイナリの配布者はnoticeと依存のソース提供・通知義務を満たす必要があり、MITはBibDeskRAG自身のコードだけに適用されます。
 

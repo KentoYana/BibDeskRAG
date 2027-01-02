@@ -54,6 +54,8 @@ def extract_xls(source: BinaryIO, options: ExtractionOptions) -> ExtractionResul
         return ExtractionResult(chunks, "partial" if chunks else "no_text",
                                 "XLS cached values only; formula expressions are unavailable "
                                 "and cached results may be stale" if chunks else "Empty workbook")
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(chunks, "partial" if chunks else "error",
                                 f"{type(exc).__name__}: {exc}")
@@ -149,6 +151,8 @@ def extract_doc(source: BinaryIO, options: ExtractionOptions) -> ExtractionResul
         return ExtractionResult(chunks, "partial" if chunks else "no_text",
                                 "DOC main story only; auxiliary stories and layout are not extracted"
                                 if chunks else "No main-story text")
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(chunks, "partial" if chunks else "error",
                                 f"{type(exc).__name__}: {exc}")

@@ -4,7 +4,7 @@
 
 # Validation record
 
-Current local execution uses only pyenv Python 3.14.10; see the
+The v0.7.2 candidate uses pyenv Python 3.14.11. For the earlier 3.14.10 run see the
 [single-version validation](python314-validation.md).
 
 For the unreleased PDF dependency addition, see the

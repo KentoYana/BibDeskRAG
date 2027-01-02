@@ -98,6 +98,7 @@ def test_recorded_evaluation_is_recomputable_and_all_preregistered_holdout_gates
     for split,filename in [('development','similarity_evaluation.json'),('holdout','similarity_holdout.json')]:
         data,digest=load_dataset(ROOT/'tests/fixtures'/filename)
         stored=report['reports'][split]
+        assert set(stored['source_sha256']) == {'refs.bib', 'derived/index.sqlite3'}
         assert digest==stored['dataset_sha256']
         for method in stored['methods'].values():
             for case in method['cases']:

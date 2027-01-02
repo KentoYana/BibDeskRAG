@@ -14,13 +14,14 @@ import uuid
 from .bibdesk import read_library
 from .config import Config
 from .database import connect, initialize
-from .extractors import ExtractionOptions, extract_file
+from .extractors import ExtractionOptions
 from .extractors.formats import (
     EXCLUDED_FORMATS, EXTRACTION_REVISION, EXTRACTION_VERSIONS,
     LEGACY_EXTRACTION_VERSIONS, NEW_FORMATS, TABLE_FORMATS,
 )
 from .extractors.sources import is_iwork_directory, source_digest, source_stat
 from .normalization import NORMALIZATION_REVISION, normalize_search
+from .worker import extract_file
 
 
 RETRY_STATUSES = frozenset({
@@ -38,6 +39,8 @@ class IndexProgress:
     papers_total: int = 0
     files_done: int = 0
     files_total: int = 0
+    # Includes partial and reused attachments with saved issues, excluding skipped media.
+    files_failed: int = 0
 
 
 def digest(path: Path) -> str:
@@ -88,9 +91,10 @@ def index_library(
         raise ValueError("Retry attachment IDs must be positive integers")
     papers_done = papers_total = files_done = files_total = 0
 
-    def emit(phase: str) -> None:
+    def emit(phase: str, files_failed: int = 0) -> None:
         if progress is not None:
-            progress(IndexProgress(phase, papers_done, papers_total, files_done, files_total))
+            progress(IndexProgress(phase, papers_done, papers_total, files_done, files_total,
+                                   files_failed))
 
     emit("reading")
     bib_hash = digest(config.bib)
@@ -143,9 +147,13 @@ def index_library(
             current_options = asdict(config.extraction)
             header_policy_changed = isinstance(previous_options, dict) and any(
                 previous_options[k] != current_options[k] for k in header_keys)
+            # Budget changes, including an opt-in recovery cap, apply on
+            # the next extraction. Permit retries without invalidating healthy files.
+            ignored = header_keys | {"worker_timeout_seconds", "worker_memory_mb",
+                                     "pdf_recovery_pages"}
             reextract = rebuild or not isinstance(previous_options, dict) or (
-                {k: v for k, v in previous_options.items() if k not in header_keys}
-                != {k: v for k, v in current_options.items() if k not in header_keys})
+                {k: v for k, v in previous_options.items() if k not in ignored}
+                != {k: v for k, v in current_options.items() if k not in ignored})
             policy_changed = previous.get("extraction_revision") != EXTRACTION_REVISION
             old_versions = json.loads(previous.get("extraction_versions", "null"))
             if old_versions is None:
@@ -282,7 +290,7 @@ def index_library(
                 state for state in after_states.values() if state not in {"ok", "excluded"}))
     finally:
         db.close()
-    emit("done")
+    emit("done", sum(report["remaining_issues"].values()))
     return report
 
 
@@ -358,17 +366,7 @@ def _index_attachment(db, path, resolution_error, config, reextract, verify_hash
             and old
             and old["file_size"] == stat.st_size
             and old["mtime_ns"] == stat.st_mtime_ns
-            and old["extraction_status"]
-            in (
-                "ok",
-                "partial",
-                "unsupported",
-                "empty",
-                "encrypted",
-                "error",
-                "image_only",
-                "no_text",
-            )
+            and old["extraction_status"] in RETRY_STATUSES
         ):
             report["files_reused"] += 1
             return

@@ -1,0 +1,101 @@
+{
+  "os": "darwin",
+  "machine": "arm64",
+  "python": "3.14.10",
+  "pypdf": "7.4.2",
+  "pdftotext": "pdftotext",
+  "test_limits": {
+    "stream_parsing_work_maximum_count": 64,
+    "zlib_maximum_output_length": 128
+  },
+  "poll_seconds": 0.025,
+  "cases": {
+    "normal": {
+      "sha256": "dd10e8f8a5269ff94056d574055cad55b691d1d2cb82fe0a7ca83746674dc814",
+      "source_unchanged": true,
+      "status": "ok",
+      "pages": 1,
+      "primary_pages": 1,
+      "target_pages": 0,
+      "recovered_pages": 0,
+      "unrecovered_targets": 0,
+      "ineligible_missing_pages": 0,
+      "elapsed_ms": 159.263,
+      "pypdf": {
+        "ms": 159.038,
+        "sampled_peak_rss_bytes": 43696128
+      },
+      "pdftotext": []
+    },
+    "mixed": {
+      "sha256": "f3d3590b5e743f437dc9933af3a9389f9375ba7b774060066ac4abb928c109d5",
+      "source_unchanged": true,
+      "status": "partial",
+      "pages": 6,
+      "primary_pages": 2,
+      "target_pages": 2,
+      "recovered_pages": 2,
+      "unrecovered_targets": 0,
+      "ineligible_missing_pages": 2,
+      "elapsed_ms": 196.242,
+      "pypdf": {
+        "ms": 157.06,
+        "sampled_peak_rss_bytes": 43597824
+      },
+      "pdftotext": [
+        {
+          "page": 2,
+          "ms": 19.525,
+          "sampled_peak_rss_bytes": 10534912
+        },
+        {
+          "page": 3,
+          "ms": 18.981,
+          "sampled_peak_rss_bytes": 720896
+        }
+      ]
+    },
+    "all_conflicts": {
+      "sha256": "c6d1d7332f61ead608a686e5838f84763834140bf8274d8cd8af5204e7c38b7e",
+      "source_unchanged": true,
+      "status": "partial",
+      "pages": 2,
+      "primary_pages": 0,
+      "target_pages": 2,
+      "recovered_pages": 2,
+      "unrecovered_targets": 0,
+      "ineligible_missing_pages": 0,
+      "elapsed_ms": 195.954,
+      "pypdf": {
+        "ms": 157.665,
+        "sampled_peak_rss_bytes": 43532288
+      },
+      "pdftotext": [
+        {
+          "page": 1,
+          "ms": 19.214,
+          "sampled_peak_rss_bytes": 10485760
+        },
+        {
+          "page": 2,
+          "ms": 18.305,
+          "sampled_peak_rss_bytes": 10502144
+        }
+      ]
+    }
+  },
+  "totals": {
+    "pages": 9,
+    "primary_pages": 3,
+    "target_pages": 4,
+    "recovered_pages": 4,
+    "unrecovered_targets": 0,
+    "ineligible_missing_pages": 2,
+    "attachments": 3,
+    "targeted_attachments": 2,
+    "attachments_with_recovery": 2,
+    "attachments_with_unrecovered_targets": 0,
+    "newly_searchable_attachments": 1
+  },
+  "largest_child_maxrss_bytes": 43696128
+}

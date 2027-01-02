@@ -21,6 +21,13 @@ max_archive_members = 1000
 max_archive_bytes = 209715200
 max_compression_ratio = 100
 max_chunks = 50000
+# Per attachment, including container members. Memory is in MiB.
+# コンテナ内の全メンバーを含む添付単位の上限。メモリ単位はMiBです。
+worker_timeout_seconds = 120
+worker_memory_mb = 1024
+# Optional local Poppler for direct PDFs. Zero disables recovery, 1..32 caps pages.
+# PDFのページ補完にはローカルのPopplerを使います。0で無効、1〜32で試行ページ数を制限します。
+pdf_recovery_pages = 0
 
 # Optional local title/abstract semantic search; see docs/semantic-search.md.
 # 任意のローカル意味検索。未設定・enabled=falseでは追加の推論依存は不要です。

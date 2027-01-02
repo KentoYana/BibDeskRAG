@@ -1,3 +1,2 @@
-# Last public release, verified against its GitHub release asset digest.
-# Advance deliberately after publishing a new release, never to an invented URL.
+# First release with current CSV provenance. Keep the unchanged-file regression.
 bibdesk-rag @ https://github.com/KentoYana/BibDeskRAG/releases/download/v0.7.0/bibdesk_rag-0.7.0-py3-none-any.whl#sha256=79789d30e25f007837424150bb2e0ef9622cc9d8c06aedfd59a70666f17f7164

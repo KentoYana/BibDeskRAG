@@ -81,9 +81,13 @@ for (const mode of ["keyword", "semantic", "similar"]) {
   const {top} = card([missing, csv, main], [{source_type: "metadata"}], mode);
   await expectOpen(top, 1);
 }
-const result = card([main, other], [{source_type: "metadata"}, hit(2, 7), hit(2, 9)]);
+const recovered = {...hit(2, 7), extraction_method: "pdftotext",
+                   extraction_warning: "Page 7: pdftotext (font-conflict) recovered, verify text"};
+const result = card([main, other], [{source_type: "metadata"}, recovered, hit(2, 9)]);
 await expectOpen(result.top, 2);
 const excerpts = result.article.children.filter(child => child.className === "excerpt");
+assert.match(group(excerpts[1], "provenance").textContent, /pdftotext.*PDF pages 7–7/);
+assert.equal(group(excerpts[1], "warning hint").textContent, recovered.extraction_warning);
 await expectOpen(excerpts[1].children.find(child => child.textContent === "Open page 7 in Skim"), 2, {page: 7});
 const rows = group(result.article, "attachments").children.filter(child => child.className === "attachment");
 await expectOpen(open(rows[0]), 1);

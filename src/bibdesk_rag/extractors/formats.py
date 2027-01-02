@@ -22,8 +22,8 @@ LEGACY_EXTRACTION_VERSIONS = dict.fromkeys(
 # Bump affected formats on parser/policy/dependency changes. ZIP also depends on
 # every member parser's version, computed by the indexer.
 EXTRACTION_VERSIONS = dict(LEGACY_EXTRACTION_VERSIONS)
-# fontTools enables CFF decoding and cryptography enables empty-password AES PDFs.
-EXTRACTION_VERSIONS[".pdf"] = "2"
+# Version 3 switches from pypdf 6.21.4 to the patched 7.x parser.
+EXTRACTION_VERSIONS[".pdf"] = "3"
 # Cell offsets and configured header policy affect all shared table-parser callers.
 TABLE_FORMATS = frozenset({".csv", ".tsv", ".xlsx", ".xls", ".numbers", ".pages", ".key"})
 for _suffix in TABLE_FORMATS:

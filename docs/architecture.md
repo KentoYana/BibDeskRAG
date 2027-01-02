@@ -27,7 +27,7 @@ The read adapter uses BibDeskParser's public interfaces for bibliography, groups
 
 ## Incremental semantics
 
-The bibliography is re-read on update (usually small relative to attachments). Metadata fingerprints avoid unnecessary writes. Identical size/mtime skips opening attachments; changed stat triggers SHA-256; identical content reuses chunks. `--verify-hashes` overrides the stat shortcut, and `--index rebuild` or extraction-option changes force re-extraction. Index errors for individual sources clear stale chunks and remain visible; unexpected transaction errors roll back the snapshot. Source changes detected during parse/extraction abort the update.
+The bibliography is re-read on update (usually small relative to attachments). Metadata fingerprints avoid unnecessary writes. Identical size/mtime skips opening attachments; changed stat triggers SHA-256; identical content reuses chunks. `--verify-hashes` overrides the stat shortcut. A rebuild forces re-extraction, while changing only the worker time or memory budget preserves cached results. Index errors for individual sources clear stale chunks and remain visible; unexpected transaction errors roll back the snapshot. Source changes detected during parse/extraction abort the update.
 
 An unambiguous old/new DOI allows a citation-key rename to preserve the paper ID. Duplicate DOI entries are never merged. Distinct path copies of identical content remain distinct attachments; the required common-path many-to-many sharing is deduplicated.
 
@@ -43,7 +43,12 @@ The context builder counts citation headers and delimiters in the character budg
 
 PDF pages never cross chunk boundaries. CSV/TSV use logical record numbers, XLSX uses sheet coordinates, and ZIP preserves member paths without extracting to disk. ZIP and XLSX preflight rejects absolute/traversal paths, symlinks, ambiguous duplicate member paths, encrypted entries and excessive member counts/expanded bytes/ratios. An outer ZIP and its XLSX/OOXML/iWork members share an aggregate expansion budget, including internal Index.zip and IWA decompression. See [format extraction and provenance](file-formats.md). XLSX XML is checked with defusedxml. Nested ZIP extraction is intentionally disabled.
 
-The configured byte and chunk limits bound ordinary ingestion. pypdf still parses individual page content in-process; this is not an OS sandbox for adversarial parser CPU/memory consumption. A future worker-process resource limiter is a separate hardening improvement, as is OCR.
+The parent handles bibliography parsing, file checks, hashing, SQLite and optional
+embeddings. Each attachment selected for primary extraction gets a fresh process,
+including all members of a ZIP. Existing input, expansion and chunk limits still
+apply. The parent monitors elapsed time, RSS and combined output. Linux also
+limits virtual address space. These controls provide resource isolation without
+restricting OS permissions. See [limits, rollback and retry](index-status-retry.md).
 
 ## Packaging
 
@@ -77,7 +82,7 @@ PEP 621 metadata, setuptools, sdist and wheel are independent from pyenv. Develo
 
 ## 差分更新の規則
 
-更新時には書誌情報を再読込します（通常は添付より小規模です）。書誌フィンガープリントで不要な書き込みを避けます。サイズ・mtimeが同一なら添付を開かず、stat変更時にはSHA-256を計算し、内容が同じならチャンクを再利用します。`--verify-hashes` はstatによる省略を無効にし、`--index rebuild` または抽出設定の変更は再抽出を強制します。個別資料のエラーは古いチャンクを消去して記録し、予期しないトランザクションエラーでは全体をロールバックします。解析・抽出中に原本変更を検出すると更新を中止します。
+更新時には書誌情報を再読込します（通常は添付より小規模です）。書誌フィンガープリントで不要な書き込みを避けます。サイズ・mtimeが同一なら添付を開かず、stat変更時にはSHA-256を計算し、内容が同じならチャンクを再利用します。`--verify-hashes` はstatによる省略を無効にします。`--index rebuild` は再抽出を強制しますが、ワーカーの時間・メモリ設定だけを変えた差分更新では結果を再利用します。個別資料のエラーは古いチャンクを消去して記録し、予期しないトランザクションエラーでは全体をロールバックします。解析・抽出中に原本変更を検出すると更新を中止します。
 
 旧・新DOIの対応が一意なら、citekey変更時も文献IDを保持します。DOIが重複したエントリは統合しません。内容が同じでも異なるパスのコピーは別添付として扱い、共通パスの多対多共有だけを重複排除します。
 
@@ -93,7 +98,11 @@ context生成は引用ヘッダと区切りも文字数予算に含めます。�
 
 PDFのチャンクはページを跨ぎません。CSV/TSVは論理レコード番号、XLSXはシート座標、ZIPはディスクへ展開せずメンバーパスを保持します。ZIP/XLSXの事前検査は絶対・逸脱パス、symlink、曖昧な重複メンバーパス、暗号化、件数・展開量・圧縮率の超過を拒否します。外側ZIPと内部XLSX/OOXML/iWorkはIndex.zip・IWA伸長も含め展開量の合計予算を共有します。[形式別の抽出範囲・出典](file-formats.md)も参照してください。XLSX XMLはdefusedxmlで検査し、入れ子ZIPの抽出は意図的に無効にしています。
 
-設定したバイト数・チャンク数制限は通常の取込を制限します。ただしpypdfは個別ページを同一プロセス内で解析するため、悪意ある入力によるCPU・メモリ消費をOSで隔離するものではありません。ワーカープロセスによる資源制限とOCRは将来の別改善です。
+親プロセスは書誌解析、ファイル検査、ハッシュ計算、SQLite操作と任意の埋め込み処理を
+担当します。一次抽出では対象添付ごとに別プロセスを起動し、ZIP内の全メンバーも
+その中で処理します。既存の入力・展開量・チャンク数上限を維持し、親が経過時間、
+常駐メモリと出力の合計量を監視します。Linuxでは仮想アドレス空間も制限します。
+OSのアクセス権限は変わりません。[制限と復旧・再試行](index-status-retry.md)を参照してください。
 
 ## パッケージング
 

@@ -1,8 +1,35 @@
 # Compatibility and index upgrades
 
-This contract covers v0.7.0 and v0.7.1. See the [dependency audit](dependency-audit.md)
+This contract covers v0.7.0, v0.7.1 and v0.7.2. See the [dependency audit](dependency-audit.md)
 for the Python constraints and the Homebrew wheel set. The first stable
 v1.0 release remains subject to the release gates below.
+
+## Upgrading from v0.7.1 to v0.7.2
+
+- Keep the same Python range (3.11+) and schema 3. The first explicit update
+  re-extracts PDFs (revision 3) and ZIPs. Reuse unrelated unchanged attachments.
+  Existing configuration files need no edits. Older versions reject new
+  extraction keys, so keep the previous configuration if testing a downgrade.
+- Each primary worker now has [resource limits](index-status-retry.md#english).
+  A completed update may record `timeout` or `resource-limit`. Check
+  `remaining_issues` before assuming completeness. Even verbose mode bounds
+  worker log samples. Configuration changes affecting only execution budgets,
+  including the optional recovery cap, do not automatically retry attachments.
+- [Recovery](pdf-recovery.md#english) is disabled by default. Schema 3 stores
+  recovered chunks with internal source type `pdf-pdftotext`. Current APIs
+  return `source_type=pdf` and add `extraction_method` on PDF hits and citations.
+  Older readers may show the internal type and lack page-opening shortcuts.
+  Chunk IDs can change after re-extraction. Keep the content hash, physical page,
+  path and index generation with each citation.
+- Run `tools/validate_pdf_upgrade.py --old-python PATH --app-python PATH`
+  with two isolated Python installations to verify a generated v0.7.1
+  PDF/ZIP/CSV index. For the same-environment upgrade and reinstall test, run
+  `python tools/validate_pdf_upgrade.py --candidate PATH --offline-dir CACHE`
+  once per candidate wheel and sdist. Provide the public v0.7.1 sdist under
+  `CACHE/baselines/`, local wheels under `CACHE/wheels/` and any additional
+  dependency files under `CACHE/deps/`. The tool verifies the old archive,
+  installs into a new temporary venv and runs pip offline. Only the initial
+  install and forced reinstall supply the full Homebrew dependency pins.
 
 ## Public interfaces
 
@@ -104,7 +131,7 @@ versions without executing archive code; tag builds additionally require an exac
 `v<version>` tag. SDK validation compares installed metadata, runtime, CLI and
 MCP serverInfo versions and checks response bounds, argument errors and hashes.
 
-The package workflow installs two released wheels in separate environments.
+The package workflow installs three released wheels in separate environments.
 Each pin includes the public URL and SHA-256. Both the candidate wheel and
 sdist must read each generated index before updating it, preserve legacy MCP
 arguments and protocol, retain logical data, verify source, configuration and
@@ -114,6 +141,8 @@ selection hashes, and detect a subsequent change to the attachment.
   The first update must refresh the CSV once and the next must reuse it.
 - [v0.7.0](../tools/requirements-upgrade-baseline.txt) already uses the current
   table revision. Both updates must reuse the unchanged CSV.
+- [v0.7.1](../tools/requirements-upgrade-pdf.txt) must also reuse that CSV.
+  The separate offline PDF test above covers the PDF and ZIP revision change.
 
 Synthetic schema-1 migration and rollback tests cover schema upgrades separately.
 
@@ -124,7 +153,7 @@ cannot be marked complete solely by a local run.
 
 | Environment / interface | Evidence / status |
 | --- | --- |
-| macOS arm64 / pyenv Python 3.14.10 | Local development interpreter, see [current validation](python314-validation.md) and [earlier P0 tests](p0-validation.md) |
+| macOS arm64 / pyenv Python 3.14.11 | Local development interpreter, see [historical validation](python314-validation.md) and [earlier P0 tests](p0-validation.md) |
 | Linux/macOS × Python 3.11–3.14 | [All eight jobs passed for d5bd589](https://github.com/KentoYana/BibDeskRAG/actions/runs/53106576527) |
 | macOS arm64 / Homebrew Python 3.14.11 | [Fresh install and local revision upgrade](homebrew-validation.md) passed for `d5bd589`, including reuse of indexes created by public v0.7.0 |
 | Intel Mac hardware | Not locally verified; no hardware claim follows from the CI OS name |
@@ -134,6 +163,13 @@ cannot be marked complete solely by a local run.
 | OCR / remote APIs / automatic model downloads | Outside the ingestion/retrieval contract |
 
 ## 日本語
+
+**v0.7.1からv0.7.2への移行**　設定形式とスキーマ3を維持します。
+明示的な初回更新ではPDFとZIPを再抽出するため、チャンクIDが変わる場合があります。
+新しい制限で timeout や resource-limit が記録されることがあります。
+更新後は未解決件数を確認し、必要に応じて[対象を指定して再試行](index-status-retry.md)してください。
+[ページ補完](pdf-recovery.md)の既定は無効です。旧版は新しい設定キーに対応せず、
+補完したページを内部形式のまま表示する場合があります。
 
 ライブラリ照合・contextの読み取りスナップショット・抽出/正規化の版管理と
 正式版間の更新検証を追加しました。原本BibTeX、添付、既存の添付参照は変更しません。
@@ -149,7 +185,7 @@ cannot be marked complete solely by a local run.
 SDKは検証専用環境に固定し、意味検索は無効時の応答を確認します。
 実モデルでは別途、[Homebrew更新試験](homebrew-validation.md)で生成書誌を使い、
 日英8問の検索順位とベクトルの再利用を確認しました。実ライブラリでの品質・性能と
-現行候補の実Codex接続は未検証です。
+v0.7.2の実Codex接続は未検証です。
 v1.0公開前には現行コミットのホストCI、Homebrew検証、実配布物のSHA照合が必要です。
 
 ## Additive index diagnostics / 索引診断の追加

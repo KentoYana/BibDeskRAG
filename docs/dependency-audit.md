@@ -1,5 +1,62 @@
 # 依存ライセンスと互換性の棚卸し / Dependency audit
 
+## 2027-01-02 JST v0.7.2のセキュリティ更新 / v0.7.2 security update
+
+v0.7.1 (`ce10c63`) の2件を更新しました。pipで既存のurllib3が再利用されるのを
+防ぐため、requestsとhabaneroの間接依存だったurllib3も直接固定します。
+Homebrewの実行時ソースは引き続き35件です。変更した2件のsdistとwheelを
+PyPIのSHA-256と照合し、各組のライセンス本文の一致を確認しました。
+
+| PyPI | 旧版 → v0.7.2 | sdist SHA-256 | ライセンス |
+| --- | --- | --- | --- |
+| [pypdf](https://pypi.org/project/pypdf/7.4.2/#files) | 6.21.4 → 7.4.2 | `f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59` | BSD-3-Clause |
+| [urllib3](https://pypi.org/project/urllib3/2.8.1/#files) | 2.8.0 → 2.8.1 | `e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95` | MIT |
+
+PyPI wheel SHA-256
+
+- pypdf 7.4.2　`50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7`
+- urllib3 2.8.1　`12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435`
+
+**PDF解析。** [pypdfの勧告](https://github.com/py-pdf/pypdf/security/advisories)では、
+[相互参照ストリーム](https://github.com/py-pdf/pypdf/security/advisories/GHSA-5chg-c4f3-fw2p)
+は7.1.1未満、CMapは[7.2.0未満](https://github.com/py-pdf/pypdf/security/advisories/GHSA-vxwm-8m4v-3m2w)と
+[7.3.1未満](https://github.com/py-pdf/pypdf/security/advisories/GHSA-q6rc-4jr6-xr5p)、
+[ASCII85Decode](https://github.com/py-pdf/pypdf/security/advisories/GHSA-rv89-cpj4-746j)
+は7.4.2未満でメモリ枯渇の可能性があります。[名前ツリーの別件](https://github.com/py-pdf/pypdf/security/advisories/GHSA-m4fq-qgr7-wgc4)
+の対象は7.2.0以上7.3.0未満で、旧6.21.4は対象外です。各勧告の発生条件は異なり、
+すべての処理経路が本体から到達可能とは限りません。
+
+**HTTP応答。** [urllib3の勧告](https://github.com/urllib3/urllib3/security/advisories/GHSA-3964-798m-7ccq)
+は1.10.3以上2.8.1未満で、信頼できないサーバーから負の長さのチャンクを
+受け取る場合が対象です。2.8.1は `stream()` や `read_chunked()` の経路を修正します。
+`HTTPResponse.read(amt)` には [CPythonの修正](https://github.com/python/cpython/issues/150751)
+も必要です。[PSFのCVE-2026-103995記録](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/103xxx/CVE-2026-103995.json)
+による修正境界は3.12.17、3.13.19、3.14.11、3.15.3です。3.11系は対象に含まれます。
+HTTP応答を読む処理には修正版またはベンダーが修正を移植した環境を使ってください。
+本体のローカル索引化・検索にHTTP通信は不要です。開発と配布CIの指定は3.14.11です。
+以下の初期検証記録は3.14.10でのオフライン試験です。
+
+**互換性とビルド。** 両者はPython 3.10以上を要求し、本体は3.11以上を維持します。
+[pypdf 7の変更](https://pypdf.readthedocs.io/en/stable/meta/CHANGELOG.html)
+による暗号処理の要件（cryptography 43以上）は既存の50.0.2が満たします。
+macOS arm64のpyenv Python 3.14.10で、既存のビルド用・意味検索用wheel 56件を
+固定ハッシュと再照合しました。2件のsdistは既存のflit-core 3.12.0、
+hatchling 1.33.0、hatch-vcs 0.5.0、setuptools-scm 10.3.4等の固定wheelを
+使い、pipの隔離ビルドをオフラインで通過しました。`build-resources.json` の変更は不要です。
+両成果物を含む基本35件の固定版を別venvに入れ、`pip check` と生成PDF試験8件に合格しました。
+この試験はHomebrew実機導入や他のPythonバージョンでの実行を含みません。
+
+**English summary.** The v0.7.2 pip and Homebrew inputs pin pypdf 7.4.2
+and urllib3 2.8.1. Both build offline with the existing backend lock. Python
+3.11+ remains supported. For untrusted chunked responses read through
+`HTTPResponse.read(amt)`, also use CPython with the CVE-2026-103995 fix.
+The initial offline tests used 3.14.10, which lacks that fix. Development
+and packaging CI use 3.14.11 for v0.7.2. Local indexing and search need no network access.
+
+---
+
+## 前回の棚卸し記録 / Previous audit
+
 2027-01-01 JST · [#33](https://github.com/KentoYana/BibDeskRAG/issues/33) ·
 [v0.7.0](https://github.com/KentoYana/BibDeskRAG/tree/c387a61) → [ec43719](https://github.com/KentoYana/BibDeskRAG/tree/ec43719)
 

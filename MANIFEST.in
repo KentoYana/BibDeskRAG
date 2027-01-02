@@ -6,6 +6,7 @@ recursive-include tools *.py
 include tools/requirements-mcp-sdk.txt
 include tools/requirements-upgrade-baseline.txt
 include tools/requirements-upgrade-migration.txt
+include tools/requirements-upgrade-pdf.txt
 recursive-include tests *.py
 recursive-include tests/fixtures *.json
 recursive-include docs *.md *.json

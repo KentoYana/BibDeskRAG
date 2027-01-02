@@ -47,7 +47,7 @@ def main():
             dep = Requirement(value)
             for extra in requirement.extras or ('',):
                 env = default_environment()
-                env.update(python_version='3.14', python_full_version='3.14.10', extra=extra,
+                env.update(python_version='3.14', python_full_version='3.14.11', extra=extra,
                            platform_system='Darwin', sys_platform='darwin', platform_machine='arm64')
                 if dep.marker is None or dep.marker.evaluate(env):
                     pending.append(dep)

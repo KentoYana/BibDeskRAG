@@ -66,7 +66,8 @@ def test_progress_counts_unique_processed_files_and_incremental_reuse(library):
         assert events[0] == IndexProgress("reading")
         assert events[1] == IndexProgress("indexing", 0, 3, 0, 3)
         assert events[-2].phase == "committing"
-        assert events[-1] == IndexProgress("done", 3, 3, 3, 3)
+        assert events[-1] == IndexProgress("done", 3, 3, 3, 3, files_failed=2)
+        assert events[-1].files_failed == sum(report["remaining_issues"].values())
         assert [e.papers_done for e in events] == sorted(e.papers_done for e in events)
         assert [e.files_done for e in events] == sorted(e.files_done for e in events)
         assert all(0 <= e.files_done <= e.files_total for e in events)

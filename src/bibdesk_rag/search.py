@@ -196,6 +196,18 @@ class SQLiteSearch:
         if table:
             value["table_provenance"] = table
         value["untrusted_source"] = True
+        if value["source_type"] == "pdf":
+            value["extraction_method"] = "pypdf"
+        elif value["source_type"] == "pdf-pdftotext":
+            # Keep the public PDF type (including the Skim action). The method
+            # comes from the stored chunk, never from a parser's error string.
+            value.update(source_type="pdf", extraction_method="pdftotext")
+            prefix = f"Page {value['page_start']}: pdftotext "
+            warning = value.get("extraction_warning") or ""
+            for detail in warning.split("; ", 32):
+                if detail.startswith(prefix):
+                    value["extraction_warning"] = detail
+                    break
         if value.get("extraction_warning"):
             warning = value["extraction_warning"]
             value["extraction_warning"] = warning[:1000]

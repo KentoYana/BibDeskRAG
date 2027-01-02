@@ -4296,8 +4296,8 @@
       "generated_source_and_index_unchanged": true,
       "repeat_saved_queries_identical": true,
       "source_sha256": {
-        "/private/var/folders/w2/2h1yh0915rb3slkrfvvx5xf40000gn/T/bibdesk-rag-improvements-jn81sqek/refs.bib": "78aaa88cec769ccf7d8489c6c67e8767aee77f726f5b59212feba873dbcf865c",
-        "/private/var/folders/w2/2h1yh0915rb3slkrfvvx5xf40000gn/T/bibdesk-rag-improvements-jn81sqek/derived/index.sqlite3": "e0508bab48ddb2a04d012ba3aa09e1323a04b8e205acd6e5e1dbfdd28ac35498"
+        "refs.bib": "78aaa88cec769ccf7d8489c6c67e8767aee77f726f5b59212feba873dbcf865c",
+        "derived/index.sqlite3": "e0508bab48ddb2a04d012ba3aa09e1323a04b8e205acd6e5e1dbfdd28ac35498"
       },
       "dataset_sha256": "47fed5670f3a59a13707945413994c4962e1637dd895ef41e1a6fa62c9b1e68d",
       "indexing": {
@@ -8153,8 +8153,8 @@
       "generated_source_and_index_unchanged": true,
       "repeat_saved_queries_identical": true,
       "source_sha256": {
-        "/private/var/folders/w2/2h1yh0915rb3slkrfvvx5xf40000gn/T/bibdesk-rag-improvements-r5xj18ax/refs.bib": "cd7b4866e1449b2ebef653d7bcb8de03ff4aacf676cc3dff4142514554278094",
-        "/private/var/folders/w2/2h1yh0915rb3slkrfvvx5xf40000gn/T/bibdesk-rag-improvements-r5xj18ax/derived/index.sqlite3": "b435ab5f1d23b43d8bdd706209b8dd2e08321b525380ee8b47f18f1ab5c2503a"
+        "refs.bib": "cd7b4866e1449b2ebef653d7bcb8de03ff4aacf676cc3dff4142514554278094",
+        "derived/index.sqlite3": "b435ab5f1d23b43d8bdd706209b8dd2e08321b525380ee8b47f18f1ab5c2503a"
       },
       "dataset_sha256": "cc11e32422b4d63ef8d8afc1f3c4ebee52373240e72c9d83e5cb555f5d94902f",
       "indexing": {
