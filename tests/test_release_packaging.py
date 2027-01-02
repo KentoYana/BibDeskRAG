@@ -131,6 +131,20 @@ def test_sdist_rejects_private_data_and_escaping_members(tmp_path, name):
         checks.check_sdist(stream, "0.1.0")
 
 
+@pytest.mark.parametrize("report", [
+    {"reports": [{"source_sha256": {"/synthetic/example.bib": "abc"}}]},
+    {"report": {"index": r"C:\synthetic\example.sqlite3"}},
+])
+def test_sdist_rejects_absolute_paths_in_evaluation_reports(tmp_path, report):
+    path = tmp_path / "source.tar.gz"
+    files = sdist_files()
+    files["bibdesk_rag-0.1.0/docs/results.json"] = json.dumps(report).encode()
+    write_tar(path, files)
+    with path.open("rb") as stream, pytest.raises(ValueError, match="Absolute path") as exc:
+        checks.check_sdist(stream, "0.1.0")
+    assert "synthetic" not in str(exc.value)
+
+
 def test_sdist_requires_matching_pyproject_and_license_notices(tmp_path):
     path = tmp_path / "source.tar.gz"
     files = sdist_files()

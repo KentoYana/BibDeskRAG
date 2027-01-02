@@ -35,7 +35,7 @@ def evaluate(data, config):
     # reconstruct the original passage-max algorithm on identical saved values.
     legacy = {key:(vectors[1:] if papers[key]['abstract'] else vectors) for key,vectors in parts.items()}
     methods = defaultdict(list)
-    digests = {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (config.bib,config.database)}
+    digests = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in (config.bib, config.database)}
     for seed in data['seeds']:
         key = seed['citekey']
         response = similar_papers(config,key)
@@ -50,7 +50,9 @@ def evaluate(data, config):
             methods[method].append({**seed, **{k:papers[key][k] for k in ('condition','language','domain')},
                                     'ranking':rank, 'metrics':per_query_metrics(rank,seed['relevance']),
                                     'assessment':response['assessment'] if method=='title_anchor_hybrid' else None})
-    assert digests == {p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in digests}
+    assert digests == {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in digests}
+    # Keep the per-run temporary directory out of published evaluation reports.
+    relative_digests = {p.relative_to(config.bib.parent).as_posix(): h for p, h in digests.items()}
     result = {}
     for method,cases in methods.items():
         strata = {}
@@ -62,7 +64,7 @@ def evaluate(data, config):
                           'long_wrong_top1':sum(c['condition']=='long_abstract' and bool(c['ranking']) and
                                                c['ranking'][0] not in c['relevance'] for c in cases), 'cases':cases}
     return {'methods':result, 'embedding_model':model, 'generated_source_and_index_unchanged':True,
-            'repeat_saved_queries_identical':True, 'source_sha256':digests}
+            'repeat_saved_queries_identical':True, 'source_sha256':relative_digests}
 
 
 def gates(report, criteria):

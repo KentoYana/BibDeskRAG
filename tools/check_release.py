@@ -8,7 +8,7 @@ from email.parser import BytesParser
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import tarfile
 import tomllib
 from typing import BinaryIO
@@ -117,6 +117,21 @@ def check_tar_hashes(archive: tarfile.TarFile, members: dict[str, tarfile.TarInf
                 raise ValueError(f"{label} SHA-256 mismatch: {name}")
 
 
+def check_report_paths(value: object) -> None:
+    """Inspect both JSON keys and values without disclosing a private path in CI."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            check_report_paths(key)
+            check_report_paths(child)
+    elif isinstance(value, list):
+        for child in value:
+            check_report_paths(child)
+    elif isinstance(value, str) and (
+        PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute()
+    ):
+        raise ValueError("Absolute path in a packaged JSON report")
+
+
 def check_sdist(stream: BinaryIO, version: str, *, notices: dict[str, str] | None = None) -> None:
     """Inspect names, release metadata and notices without extracting any files."""
     stream.seek(0)
@@ -139,6 +154,9 @@ def check_sdist(stream: BinaryIO, version: str, *, notices: dict[str, str] | Non
             raise ValueError("sdist pyproject.toml does not match the requested release")
         runtime = f"{root}/src/bibdesk_rag/__init__.py"
         check_runtime_version(read_member(archive, members[runtime]), version)
+        for name, member in members.items():
+            if name.startswith(f"{root}/docs/") and name.endswith(".json"):
+                check_report_paths(json.loads(read_member(archive, member)))
         # Formula generation can inspect older releases independently of this checkout.
         if notices is not None:
             prefix = f"{root}/{NOTICES_DIR}/"
