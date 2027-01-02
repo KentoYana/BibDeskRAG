@@ -1,7 +1,7 @@
 # P0 implementation validation — 2026-11-14
 
 Historical P0 validation before the development interpreter migration.
-Current development/local validation uses only pyenv Python 3.14.10;
+The subsequent migration used pyenv Python 3.14.10,
 see [the migration validation](python314-validation.md).
 
 Scope: local working tree based on v0.5.0 commit

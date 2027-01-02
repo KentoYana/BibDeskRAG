@@ -33,8 +33,8 @@ PyPI wheel SHA-256
 も必要です。[PSFのCVE-2026-103995記録](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/103xxx/CVE-2026-103995.json)
 による修正境界は3.12.17、3.13.19、3.14.11、3.15.3です。3.11系は対象に含まれます。
 HTTP応答を読む処理には修正版またはベンダーが修正を移植した環境を使ってください。
-本体のローカル索引化・検索にHTTP通信は不要です。配布CIは3.14.11に変更し、
-開発用の3.14.10では外部サービスへの接続を伴う試験は行いません。
+本体のローカル索引化・検索にHTTP通信は不要です。開発と配布CIの指定は3.14.11です。
+以下の初期検証記録は3.14.10でのオフライン試験です。
 
 **互換性とビルド。** 両者はPython 3.10以上を要求し、本体は3.11以上を維持します。
 [pypdf 7の変更](https://pypdf.readthedocs.io/en/stable/meta/CHANGELOG.html)
@@ -50,8 +50,8 @@ hatchling 1.33.0、hatch-vcs 0.5.0、setuptools-scm 10.3.4等の固定wheelを
 and urllib3 2.8.1. Both build offline with the existing backend lock. Python
 3.11+ remains supported. For untrusted chunked responses read through
 `HTTPResponse.read(amt)`, also use CPython with the CVE-2026-103995 fix.
-The local 3.14.10 test interpreter lacks that fix. Packaging CI targets
-3.14.11. Local indexing and search need no network access.
+The initial offline tests used 3.14.10, which lacks that fix. The v0.7.2
+candidate pins development and packaging CI to 3.14.11. Local indexing and search need no network access.
 
 ---
 

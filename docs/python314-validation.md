@@ -1,5 +1,7 @@
 # Single-version local validation — 2026-11-14
 
+This historical report predates the v0.7.2 candidate's switch to 3.14.11.
+
 The user installed and authorized pyenv Python **3.14.10**. It is now the only
 interpreter used for this checkout's development and local validation.
 `.python-version`, the existing `.venv` path, the separate SDK venv and every

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 
 # v0.7.0 already stores the current table provenance. Only v0.6.0 needs a refresh.
-CSV_REFRESH_REQUIRED = {"0.6.0": True, "0.7.0": False}
+CSV_REFRESH_REQUIRED = {"0.6.0": True, "0.7.0": False, "0.7.1": False}
 
 
 def validate(old_python: Path, app_python: Path, old_version: str) -> dict:

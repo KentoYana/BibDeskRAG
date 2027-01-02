@@ -48,6 +48,7 @@ jobs:
           }
           check_upgrade 0.6.0 tools/requirements-upgrade-migration.txt
           check_upgrade 0.7.0 tools/requirements-upgrade-baseline.txt
+          check_upgrade 0.7.1 tools/requirements-upgrade-pdf.txt
       - uses: actions/upload-artifact@v4
         with:
           name: python-distributions

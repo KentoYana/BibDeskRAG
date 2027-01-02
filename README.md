@@ -285,13 +285,13 @@ DBの整合性は `bibdesk-rag --index check --format json` で検査できま�
 
 ## 開発とソースからの利用
 
-Python 3.11以上を対象とし、開発・ローカル検証はpyenvのPython 3.14.10だけを使います。`.python-version` も3.14.10です。Homebrew版は `python@3.14` と独立したvirtualenvを使用します。Homebrew利用者に以下の作業は不要です。
+Python 3.11以上を対象とし、開発・ローカル検証はpyenvのPython 3.14.11だけを使います。`.python-version` も3.14.11です。Homebrew版は `python@3.14` と独立したvirtualenvを使用します。Homebrew利用者に以下の作業は不要です。
 
 ソースのルートで、pyenvのローカル設定と標準venv・pipを使います。
 
 ```sh
-pyenv install -s 3.14.10
-pyenv local 3.14.10
+pyenv install -s 3.14.11
+pyenv local 3.14.11
 python -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m pytest
@@ -595,13 +595,13 @@ Check database integrity with `bibdesk-rag --index check --format json`. Inspect
 
 ## Development and source installation
 
-Python 3.11+ is supported; development and local validation use only pyenv Python 3.14.10, pinned by `.python-version`. Homebrew uses `python@3.14` and a separate virtualenv. Homebrew users do not need these development steps.
+Python 3.11+ is supported; development and local validation use only pyenv Python 3.14.11, pinned by `.python-version`. Homebrew uses `python@3.14` and a separate virtualenv. Homebrew users do not need these development steps.
 
 From the source root, use local pyenv configuration, standard venv and pip:
 
 ```sh
-pyenv install -s 3.14.10
-pyenv local 3.14.10
+pyenv install -s 3.14.11
+pyenv local 3.14.11
 python -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m pytest
