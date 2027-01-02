@@ -4,6 +4,14 @@
 
 # Third-party notices
 
+## Optional external PDF tool
+
+A user may enable an independently installed [Poppler pdftotext](https://poppler.freedesktop.org/)
+command. [Homebrew lists Poppler](https://formulae.brew.sh/formula/poppler)
+as GPL-2.0-only OR GPL-3.0-only. BibDeskRAG does not link, bundle, install or
+download it. The user chooses whether to enable the separate executable.
+Review upstream licenses before any redistribution.
+
 ## PDF dependencies added after 0.5.0
 
 - `fonttools==4.68.0`: MIT; used by pypdf to decode embedded CFF Type1 fonts.
@@ -244,6 +252,13 @@ wheel and source archive do not vendor these packages.
 <a id="japanese"></a>
 
 # 第三者ライセンスと依存一覧
+
+## 任意の外部PDFツール
+
+利用者が別途導入したPopplerの `pdftotext` を任意で呼び出せます。
+[Homebrewの表示](https://formulae.brew.sh/formula/poppler)は
+GPL-2.0-only OR GPL-3.0-onlyです。リンク・同梱・自動導入・ダウンロードは
+行いません。再配布を検討するときは上流のライセンス条件を確認してください。
 
 ## 0.5.0以降に追加したPDF依存
 

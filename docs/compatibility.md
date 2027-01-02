@@ -4,6 +4,27 @@ This contract covers v0.7.0 and v0.7.1. See the [dependency audit](dependency-au
 for the Python constraints and the Homebrew wheel set. The first stable
 v1.0 release remains subject to the release gates below.
 
+## Upcoming v0.8 migration from v0.7.1 (unreleased)
+
+- Keep the same Python range (3.11+) and schema 3. The first explicit update
+  re-extracts PDFs (revision 3) and ZIPs. Reuse unrelated unchanged attachments.
+  Existing configuration files need no edits. Older versions reject new
+  extraction keys, so keep the previous configuration if testing a downgrade.
+- Each primary worker now has [resource limits](index-status-retry.md#english).
+  A completed update may record `timeout` or `resource-limit`. Check
+  `remaining_issues` before assuming completeness. Even verbose mode bounds
+  worker log samples. Configuration changes affecting only execution budgets,
+  including the optional recovery cap, do not automatically retry attachments.
+- [Recovery](pdf-recovery.md#english) is disabled by default. Schema 3 stores
+  recovered chunks with internal source type `pdf-pdftotext`. Current APIs
+  return `source_type=pdf` and add `extraction_method` on PDF hits and citations.
+  Older readers may show the internal type and lack page-opening shortcuts.
+  Chunk IDs can change after re-extraction. Keep the content hash, physical page,
+  path and index generation with each citation.
+- Run `tools/validate_pdf_upgrade.py --old-python PATH --app-python PATH`
+  with two isolated Python installations to verify a generated v0.7.1
+  PDF/ZIP/CSV index. This does not replace final candidate verification.
+
 ## Public interfaces
 
 - CLI operations use the option syntax introduced in v0.3.0. Former positional

@@ -147,9 +147,10 @@ def index_library(
             current_options = asdict(config.extraction)
             header_policy_changed = isinstance(previous_options, dict) and any(
                 previous_options[k] != current_options[k] for k in header_keys)
-            # Runtime budgets do not change parser semantics. A larger limit
-            # should permit a targeted retry without invalidating healthy files.
-            ignored = header_keys | {"worker_timeout_seconds", "worker_memory_mb"}
+            # Budget changes, including an opt-in recovery cap, apply on
+            # the next extraction. Permit retries without invalidating healthy files.
+            ignored = header_keys | {"worker_timeout_seconds", "worker_memory_mb",
+                                     "pdf_recovery_pages"}
             reextract = rebuild or not isinstance(previous_options, dict) or (
                 {k: v for k, v in previous_options.items() if k not in ignored}
                 != {k: v for k, v in current_options.items() if k not in ignored})

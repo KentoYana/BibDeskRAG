@@ -81,6 +81,8 @@ def _build_context(engine, query, top, max_chars, *, per_paper, citekeys, metada
         citation["indexed_bib_hash"] = provenance.get("library", {}).get("indexed_bib_hash")
         if hit.get("truncated_fields"):
             citation["metadata_truncated_fields"] = hit["truncated_fields"]
+        if hit.get("extraction_method"):
+            citation["extraction_method"] = hit["extraction_method"]
         if hit.get("extraction_status") == "partial":
             citation["extraction_status"] = "partial"
             citation["extraction_warning"] = hit.get("extraction_warning")

@@ -21,6 +21,7 @@ import threading
 import time
 
 from .extractors import ExtractedChunk, ExtractionOptions, ExtractionResult
+from .extractors.common import MAX_RECOVERY_PAGES
 from .progress import IndexDiagnostics, single_line
 
 POLL_SECONDS = 0.025
@@ -196,7 +197,7 @@ def _diagnostics(count, samples):
 def _decode(payload: bytes, options: ExtractionOptions) -> ExtractionResult:
     # One record per chunk avoids expanding a large JSON array of chunk dicts.
     stream = io.BytesIO(payload)
-    status, error, members, count, samples = json.loads(stream.readline())
+    status, error, members, count, samples, candidates = json.loads(stream.readline())
     if (status not in {"ok", "partial", "error", "excluded", "unsupported", "no_text",
                        "missing", "encrypted", "empty", "image_only"}
             or not isinstance(members, list) or len(members) > options.max_archive_members
@@ -205,6 +206,13 @@ def _decode(payload: bytes, options: ExtractionOptions) -> ExtractionResult:
             or not len(samples) <= min(count, IndexDiagnostics.SAMPLE_LIMIT)):
         raise ValueError("Invalid worker header")
     result = ExtractionResult(status=status, error=error, members=members)
+    if not isinstance(candidates, list) or len(candidates) > MAX_RECOVERY_PAGES:
+        raise ValueError("Invalid PDF candidates")
+    for page, reason in candidates:
+        if (type(page) is not int or not 1 <= page <= 1000000
+                or reason not in {"font-conflict", "token-limit"}):
+            raise ValueError("Invalid PDF candidate")
+        result.pdf_candidates.append((page, reason))
     for line in stream:
         chunk = ExtractedChunk(**json.loads(line))
         if len(result.chunks) >= options.max_chunks or len(chunk.text) > options.chunk_size:
@@ -216,6 +224,7 @@ def _decode(payload: bytes, options: ExtractionOptions) -> ExtractionResult:
 
 def extract_file(path: Path, options: ExtractionOptions) -> ExtractionResult:
     try:
+        deadline = time.monotonic() + options.worker_timeout_seconds
         output = run_bounded(_command(path, options), timeout=options.worker_timeout_seconds,
                              memory_mb=options.worker_memory_mb, output_bytes=MAX_OUTPUT)
     except WorkerFailure as exc:
@@ -223,9 +232,15 @@ def extract_file(path: Path, options: ExtractionOptions) -> ExtractionResult:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError("Cannot supervise extraction worker safely") from exc
     try:
-        return _decode(output.stdout, options)
+        result = _decode(output.stdout, options)
     except (TypeError, ValueError, KeyError, RecursionError) as exc:
         raise RuntimeError("Invalid extraction worker response") from exc
+    if options.pdf_recovery_pages and result.pdf_candidates and path.suffix.lower() == ".pdf":
+        from .pdf_recovery import recover
+
+        recover(path, options, result, deadline=deadline,
+                remaining_bytes=MAX_OUTPUT - len(output.stdout) - len(output.stderr))
+    return result
 
 
 def _main():
@@ -244,7 +259,8 @@ def _main():
         stream.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")).encode())
         stream.write(b"\n")
 
-    emit([result.status, result.error, result.members, diagnostics.count, diagnostics.samples])
+    emit([result.status, result.error, result.members, diagnostics.count, diagnostics.samples,
+          result.pdf_candidates])
     for chunk in result.chunks:
         emit(asdict(chunk))
     stream.flush()

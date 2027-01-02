@@ -147,7 +147,19 @@ def test_kernel_address_space_limit_in_disposable_child():
 
 
 def test_worker_protocol_rejects_oversize_chunks_and_non_json(monkeypatch):
-    for payload in (b"not-json", b'["ok",null,[],0,[]]\n{"text":"way too long","source_type":"pdf"}'):
+    for payload in (b"not-json", b'["ok",null,[],0,[],[]]\n{"text":"way too long","source_type":"pdf"}'):
         monkeypatch.setattr(worker, "run_bounded", lambda *a, **kw: worker.Output(payload, b"", 0))
         with pytest.raises(RuntimeError, match="Invalid extraction worker response"):
             worker.extract_file(Path("test.pdf"), ExtractionOptions(chunk_size=5, chunk_overlap=0))
+
+
+
+def test_linux_rss_unit_conversion(monkeypatch):
+    def read(path):
+        assert str(path) == "/proc/1234/statm"
+        return b"123 17 9 1 0 10 0"
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(Path, "read_bytes", read)
+    monkeypatch.setattr(os, "sysconf", lambda key: 4096)
+    assert worker._resident_bytes(1234) == 17 * 4096

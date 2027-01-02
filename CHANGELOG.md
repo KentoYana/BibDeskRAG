@@ -4,6 +4,12 @@
 
 # Changelog
 
+## Unreleased
+
+- Pin pypdf 7.4.2 and urllib3 2.8.1. See the [CPython caveat](docs/dependency-audit.md).
+- Isolate attachment extraction, record resource failures and support [targeted retries](docs/index-status-retry.md#english).
+- Refresh PDFs and ZIPs at the next explicit update. Add [opt-in page recovery](docs/pdf-recovery.md#english) with method and warning provenance.
+
 ## 0.7.1 — 2027-01-01
 
 - Suppress the misleading length warning when counting tokens to split long
@@ -188,6 +194,12 @@
 <a id="japanese"></a>
 
 # 変更履歴
+
+## 未公開
+
+- pypdf 7.4.2とurllib3 2.8.1を固定しました。[CPython側の注意点](docs/dependency-audit.md)も確認してください。
+- 添付の抽出を隔離し、制限超過の記録と[選択的な再試行](docs/index-status-retry.md)に対応しました。
+- 次の明示更新でPDFとZIPを再抽出します。[任意のページ補完](docs/pdf-recovery.md)では抽出方式と警告を出典に残します。
 
 ## 0.7.1 — 2027-01-01（日本語）
 

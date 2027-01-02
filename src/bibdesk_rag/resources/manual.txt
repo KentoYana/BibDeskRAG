@@ -638,3 +638,16 @@ Title-anchor-v2 requires an explicit --index update. On 36 held-out synthetic so
 nDCG@10 improved 0.3144→0.6093, long-source wrong tops 8→0; all four isolated controls
 abstained and all 32 positive sources returned candidates. Real-library quality/performance
 remain untested. Policy, limitations and full results: docs/similarity-improvements.md
+
+PDFページ補完 / PDF PAGE RECOVERY
+  [extraction] pdf_recovery_pages = 0
+  0で無効。1〜32を指定すると別途導入したPopplerのpdftotextを使い、
+  直接リンクされたPDFのフォント競合とトークン上限のページだけを補完します。
+  変更後は --index update --retry-attachment ID で対象を再抽出します。
+  extraction_method と extraction_warning を確認し、本文を原本と照合してください。
+
+  Off by default. Set pdf_recovery_pages to 1..32 under [extraction] to use
+  separately installed Poppler pdftotext for font conflicts and token limits
+  in directly linked PDFs. Retry with --index update --retry-attachment ID.
+  Check extraction_method and extraction_warning against the original PDF.
+  See docs/pdf-recovery.md for limits and diagnostics.
