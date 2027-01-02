@@ -4,7 +4,7 @@
 
 # Changelog
 
-## 0.7.2 — Local candidate (unreleased)
+## 0.7.2 — 2027-01-02
 
 - Use CPython 3.14.11 for development and package tests. Read the [migration notes](docs/compatibility.md) before updating a 0.7.1 index.
 - Pin pypdf 7.4.2 and urllib3 2.8.1. See the [CPython caveat](docs/dependency-audit.md).
@@ -196,7 +196,7 @@
 
 # 変更履歴
 
-## 0.7.2 — ローカル候補（未公開）
+## 0.7.2 — 2027-01-02（日本語）
 
 - 開発・配布試験のPythonを3.14.11に更新しました。0.7.1の索引を更新する前に[移行の注意点](docs/compatibility.md#日本語)を確認してください。
 - pypdf 7.4.2とurllib3 2.8.1を固定しました。[CPython側の注意点](docs/dependency-audit.md)も確認してください。

@@ -1,10 +1,10 @@
 # Compatibility and index upgrades
 
-This contract covers v0.7.0, v0.7.1 and the local v0.7.2 candidate. See the [dependency audit](dependency-audit.md)
+This contract covers v0.7.0, v0.7.1 and v0.7.2. See the [dependency audit](dependency-audit.md)
 for the Python constraints and the Homebrew wheel set. The first stable
 v1.0 release remains subject to the release gates below.
 
-## v0.7.2 candidate migration from v0.7.1 (unreleased)
+## Upgrading from v0.7.1 to v0.7.2
 
 - Keep the same Python range (3.11+) and schema 3. The first explicit update
   re-extracts PDFs (revision 3) and ZIPs. Reuse unrelated unchanged attachments.
@@ -164,7 +164,7 @@ cannot be marked complete solely by a local run.
 
 ## 日本語
 
-**未公開のv0.7.2候補への移行**　設定形式とスキーマ3を維持します。
+**v0.7.1からv0.7.2への移行**　設定形式とスキーマ3を維持します。
 明示的な初回更新ではPDFとZIPを再抽出するため、チャンクIDが変わる場合があります。
 新しい制限で timeout や resource-limit が記録されることがあります。
 更新後は未解決件数を確認し、必要に応じて[対象を指定して再試行](index-status-retry.md)してください。
@@ -185,7 +185,7 @@ cannot be marked complete solely by a local run.
 SDKは検証専用環境に固定し、意味検索は無効時の応答を確認します。
 実モデルでは別途、[Homebrew更新試験](homebrew-validation.md)で生成書誌を使い、
 日英8問の検索順位とベクトルの再利用を確認しました。実ライブラリでの品質・性能と
-現行候補の実Codex接続は未検証です。
+v0.7.2の実Codex接続は未検証です。
 v1.0公開前には現行コミットのホストCI、Homebrew検証、実配布物のSHA照合が必要です。
 
 ## Additive index diagnostics / 索引診断の追加

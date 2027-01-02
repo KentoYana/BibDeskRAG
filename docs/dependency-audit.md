@@ -1,13 +1,13 @@
 # 依存ライセンスと互換性の棚卸し / Dependency audit
 
-## 2027-01-02 JST 未公開のセキュリティ更新 / Unreleased security update
+## 2027-01-02 JST v0.7.2のセキュリティ更新 / v0.7.2 security update
 
 v0.7.1 (`ce10c63`) の2件を更新しました。pipで既存のurllib3が再利用されるのを
 防ぐため、requestsとhabaneroの間接依存だったurllib3も直接固定します。
 Homebrewの実行時ソースは引き続き35件です。変更した2件のsdistとwheelを
 PyPIのSHA-256と照合し、各組のライセンス本文の一致を確認しました。
 
-| PyPI | 旧版 → 現行候補 | sdist SHA-256 | ライセンス |
+| PyPI | 旧版 → v0.7.2 | sdist SHA-256 | ライセンス |
 | --- | --- | --- | --- |
 | [pypdf](https://pypi.org/project/pypdf/7.4.2/#files) | 6.21.4 → 7.4.2 | `f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59` | BSD-3-Clause |
 | [urllib3](https://pypi.org/project/urllib3/2.8.1/#files) | 2.8.0 → 2.8.1 | `e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95` | MIT |
@@ -46,12 +46,12 @@ hatchling 1.33.0、hatch-vcs 0.5.0、setuptools-scm 10.3.4等の固定wheelを
 両成果物を含む基本35件の固定版を別venvに入れ、`pip check` と生成PDF試験8件に合格しました。
 この試験はHomebrew実機導入や他のPythonバージョンでの実行を含みません。
 
-**English summary.** The unreleased pip and Homebrew inputs pin pypdf 7.4.2
+**English summary.** The v0.7.2 pip and Homebrew inputs pin pypdf 7.4.2
 and urllib3 2.8.1. Both build offline with the existing backend lock. Python
 3.11+ remains supported. For untrusted chunked responses read through
 `HTTPResponse.read(amt)`, also use CPython with the CVE-2026-103995 fix.
-The initial offline tests used 3.14.10, which lacks that fix. The v0.7.2
-candidate pins development and packaging CI to 3.14.11. Local indexing and search need no network access.
+The initial offline tests used 3.14.10, which lacks that fix. Development
+and packaging CI use 3.14.11 for v0.7.2. Local indexing and search need no network access.
 
 ---
 
