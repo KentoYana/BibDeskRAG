@@ -344,6 +344,8 @@ def extract_iwork(source: BinaryIO, suffix: str, options: ExtractionOptions,
                "saved cell values may be stale"
         return ExtractionResult(chunks, 'partial' if chunks else 'no_text',
                                 '; '.join([note, *problems]))
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(chunks, 'partial' if chunks else 'error',
                                 f"{type(exc).__name__}: {exc}")

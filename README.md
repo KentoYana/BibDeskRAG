@@ -110,7 +110,9 @@ bibdesk-rag --index status --format json
 
 `--config create` は設定を作成し、`--index update` は書誌情報と対応する添付ファイルの本文を索引化します。初回はファイル数・サイズに応じて時間がかかります。`--index status` で文献数と抽出状態を確認してください。本文を抽出できない添付があっても、書誌情報は検索できます。
 
-`--index update` / `--index rebuild` をターミナルで実行すると、文献・添付ファイルの処理件数を進捗バーで表示します。意味検索モデルの読み込みも同じ書式で表示し、完了した読み込みバーの下に索引バーを並べます。終了時には短い結果要約を表示し、PDF読み取り時の警告は件数と少数の例にまとめます。`--format json` で集計結果と要確認事項の全件をJSON出力、`--verbose` で警告・要確認事項をすべて表示、`--no-progress` で両方の進捗バーを無効にできます。ファイル・パイプへ渡す場合も既定形式はテキストです。[表示オプション](docs/usage.md#進捗と結果の表示)
+**次期版の索引更新**　添付ごとに別プロセスで一次抽出します。既定は120秒・1024 MiBです。macOSではRSSを定期監視します。初回の明示的な更新でPDFとZIPを再抽出します。[制限と再試行](docs/index-status-retry.md)を確認してください。
+
+`--index update` / `--index rebuild` をターミナルで実行すると、文献・添付ファイルの処理件数を進捗バーで表示します。意味検索モデルの読み込みも同じ書式で表示し、完了した読み込みバーの下に索引バーを並べます。終了時には短い結果要約を表示し、PDF読み取り時の警告は件数と少数の例にまとめます。`--format json` で集計結果と要確認事項の全件をJSON出力、 `--verbose` で全添付の要確認事項とワーカーごとの警告例（最大3件）を表示、`--no-progress` で両方の進捗バーを無効にできます。ファイル・パイプへ渡す場合も既定形式はテキストです。[表示オプション](docs/usage.md#進捗と結果の表示)
 
 この手順では、設定と索引を次の場所に保存します。`--config create` と `--index update` が必要なフォルダを作成するため、手でフォルダを作る必要はありません。
 
@@ -417,7 +419,9 @@ bibdesk-rag --index status --format json
 
 `--config create` creates the configuration; `--index update` indexes metadata and the text of linked attachments. The first run can take time depending on file count and size. Check counts and extraction states with `--index status`. Metadata remains searchable even when some attachments cannot be extracted.
 
-In a terminal, `--index update` / `--index rebuild` display a progress bar for papers and attachments, then a concise summary. Semantic model loading uses the same format, with its completed bar above the indexing bar. PDF parser warnings are summarized as counts and a few examples. Use `--format json` for the complete aggregate report and all issues, `--verbose` for all warnings/issues, or `--no-progress` to hide both bars. Redirected or piped output also defaults to text. See [Output options](docs/usage.md#progress-and-result-output).
+**Upcoming index changes.** Primary extraction runs in a separate process per attachment. The defaults are 120 seconds and 1024 MiB with sampled RSS on macOS. The first explicit update refreshes PDFs and ZIPs. See [limits and retries](docs/index-status-retry.md#english).
+
+In a terminal, `--index update` / `--index rebuild` display a progress bar for papers and attachments, then a concise summary. Semantic model loading uses the same format, with its completed bar above the indexing bar. PDF parser warnings are summarized as counts and a few examples. Use `--format json` for the complete aggregate report and all issues, `--verbose` for all attachment issues and up to three parser samples per worker, or `--no-progress` to hide both bars. Redirected or piped output also defaults to text. See [Output options](docs/usage.md#progress-and-result-output).
 
 The commands create the required directories automatically:
 

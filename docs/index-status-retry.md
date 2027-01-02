@@ -48,6 +48,30 @@ PDFのフォント定義の競合やストリーム処理上限はページ別�
 ロールバック後の保存状態は前回成功時のものです。報告にはバージョン、形式、
 匿名化した診断と最小の生成例を使い、パスや本文を含むJSONをそのまま共有しません。
 
+### 一次抽出の制限と中断時の復旧
+
+索引更新では、抽出対象の添付ごとに別のプロセスで一次抽出を行います。
+ZIP内の全メンバーで1回分の制限を共有します。設定ファイルの `[extraction]` で
+`worker_timeout_seconds`（既定120秒、整数1〜86400）と `worker_memory_mb`
+（既定1024 MiB、整数1〜65536）を指定できます。起動と出力の読み取りも時間に含みます。
+標準出力と標準エラーの合計上限は128 MiBです。強制停止後の終了待ちは最長1秒です。
+
+- macOSでは常駐メモリ（RSS）を約25ミリ秒間隔で監視します。測定の合間の瞬間的な
+  超過を防ぐ保証はありません。LinuxではRSS監視に加え、解析前に仮想アドレス空間を
+  `RLIMIT_AS` で制限します。既存の厳しい制限は維持します。
+- 時間超過は `timeout`、検出したメモリ超過・メモリ確保失敗・出力超過は
+  `resource-limit`、原因を特定できない異常終了は `error` です。その添付の古い
+  チャンクを消去し、次の添付へ進みます。保存後も問題が残れば、進捗には100%の
+  代わりに再利用分を含む該当件数を表示します。
+- 抽出中のCtrl+C（終了コード130）、ワーカーの起動失敗、監視不能では未確定の
+  更新をロールバックします。原因を確認して同じ設定で `--index update` を再実行します。
+  中断した処理で指定した再試行条件が必要なら、同じ指定を付け直します。
+
+ワーカーの時間・メモリ設定だけを変えても保存済みの失敗は再試行されません。
+原因を確認後、添付IDと状態を組み合わせれば対象を1件に絞れます。
+本文パーサーの診断は `--verbose` でも結果を返したワーカーごとに総件数と最大3例に
+制限されます。親プロセスの書誌解析では従来どおり詳細な警告を表示します。
+
 ### 再試行の判断
 
 原因の解消や抽出処理の修正後に、同じ内容でも再抽出したい添付を選びます。
@@ -58,6 +82,8 @@ PDFのフォント定義の競合やストリーム処理上限はページ別�
 bibdesk-rag --paper attachments Example2025 --format json
 bibdesk-rag --index update --retry-citekey Example2025 --retry-status error
 bibdesk-rag --index update --retry-attachment 12
+bibdesk-rag --index update --retry-attachment 12 --retry-status timeout
+bibdesk-rag --index update --retry-status timeout --retry-status resource-limit
 bibdesk-rag --index update --retry-path "/absolute/path/to/supplement.csv"
 bibdesk-rag --index update --retry-status error --retry-status partial --format json
 ```
@@ -67,8 +93,7 @@ bibdesk-rag --index update --retry-status error --retry-status partial --format 
 - `--retry-status` は更新前の索引に保存された状態で対象を絞ります。複数の状態はORです。
   識別子を指定せず状態だけを指定すると、その状態の全リンク済み添付が対象です。
 - 状態は `ok`、`partial`、`unsupported`、`empty`、`encrypted`、`error`、
-  `image_only`、`no_text`、将来のワーカー用 `timeout`、`resource-limit` を指定できます。
-  この変更自体は時間・メモリ制限を追加しません。
+  `image_only`、`no_text`、`timeout`、`resource-limit` を指定できます。
 - 画像・動画の `excluded` は再抽出しません。未登録citekey・不明ID・現在のライブラリに
   リンクのないパスはエラーにし、更新をロールバックします。相対パスは実行ディレクトリ基準です。
 - 再試行指定は `--index update` 専用です。通常の差分更新も行うため、原本・抽出方式・
@@ -155,6 +180,33 @@ and concurrent source changes first. Rollback preserves the last successful stat
 Report versions, format, sanitized diagnostics and a minimal generated example.
 Keep raw JSON containing paths or excerpts private.
 
+### Primary extraction limits and recovery
+
+Index updates run primary extraction in a fresh process for each attachment being
+parsed. All members of a ZIP share one budget. Under `[extraction]`, set
+`worker_timeout_seconds` (default 120 seconds, integer 1–86400) and
+`worker_memory_mb` (default 1024 MiB, integer 1–65536). The deadline includes
+startup and reading output. Standard output and error together are capped at
+128 MiB. The parent waits up to one second to reap a worker after forced termination.
+
+- On macOS, the parent samples resident memory (RSS) about every 25 ms. Short
+  spikes can escape detection. Linux also applies `RLIMIT_AS` to virtual address
+  space before parsing and preserves any stricter inherited limit.
+- A missed deadline records `timeout`. Detected memory excess, allocation failure
+  and excessive output record `resource-limit`. An unexplained abnormal exit
+  records `error`. The indexer removes stale chunks for that attachment and
+  continues. If issues remain after commit, the progress line shows the affected
+  file count, including reused results, in place of 100%.
+- Ctrl+C during extraction (exit 130), worker startup failure or unavailable
+  monitoring rolls back the pending update. Check the cause, then rerun
+  `--index update` with the same configuration and any needed retry selectors.
+
+Changing just the time or memory budget leaves saved failures in place. After
+reviewing the cause, combine an attachment ID and a status to retry one file.
+Even with `--verbose`, each worker returning results reports a total diagnostic
+count and up to three samples. Verbose bibliography warnings in the parent
+remain unchanged.
+
 ### When to retry
 
 After correcting a cause or fixing a parser, select unchanged attachments that
@@ -165,6 +217,8 @@ Broken links normally appear as `error`. The CLI does not accept `--retry-status
 bibdesk-rag --paper attachments Example2025 --format json
 bibdesk-rag --index update --retry-citekey Example2025 --retry-status error
 bibdesk-rag --index update --retry-attachment 12
+bibdesk-rag --index update --retry-attachment 12 --retry-status timeout
+bibdesk-rag --index update --retry-status timeout --retry-status resource-limit
 bibdesk-rag --index update --retry-path "/absolute/path/to/supplement.csv"
 bibdesk-rag --index update --retry-status error --retry-status partial --format json
 ```
@@ -175,8 +229,7 @@ bibdesk-rag --index update --retry-status error --retry-status partial --format 
   Multiple statuses are alternatives. With no identity selectors, statuses alone
   select all currently linked attachments in those states.
 - Accepted states are `ok`, `partial`, `unsupported`, `empty`, `encrypted`,
-  `error`, `image_only`, `no_text`, plus `timeout` and `resource-limit` for future
-  workers. This change does not itself add time or memory limits.
+  `error`, `image_only`, `no_text`, `timeout` and `resource-limit`.
 - Excluded images/videos are never force-extracted. Unknown citekeys/IDs and paths
   not linked to the current library fail and roll back the update. Relative paths
   are resolved from the current working directory.

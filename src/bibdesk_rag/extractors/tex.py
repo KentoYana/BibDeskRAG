@@ -22,6 +22,8 @@ def extract_tex(source: BinaryIO, options: ExtractionOptions) -> ExtractionResul
                     part, "tex", row_start=number, row_end=number,
                 ), options)
         return ExtractionResult(chunks, "ok" if chunks else "no_text")
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(chunks, "partial" if chunks else "error",
                                 f"{type(exc).__name__}: {exc}")

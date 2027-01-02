@@ -63,6 +63,8 @@ def extract_excel(source: BinaryIO, options: ExtractionOptions, *, budget=None) 
         return ExtractionResult(
             chunks, "ok" if chunks else "no_text", None if chunks else "Empty workbook"
         )
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(
             chunks, "partial" if chunks else "error", f"{type(exc).__name__}: {exc}"

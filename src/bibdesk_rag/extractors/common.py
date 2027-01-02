@@ -19,6 +19,8 @@ class ExtractionOptions:
     max_chunks: int = 50000
     table_header_start: int = 1
     table_header_rows: int = 1
+    worker_timeout_seconds: int = 120
+    worker_memory_mb: int = 1024
 
     def __post_init__(self) -> None:
         integer_fields = (
@@ -30,11 +32,17 @@ class ExtractionOptions:
             "max_archive_members",
             "max_archive_bytes",
             "max_chunks",
+            "worker_timeout_seconds",
+            "worker_memory_mb",
         )
         for name in integer_fields:
             # bool is an int subclass, but TOML booleans are never valid limits.
             if type(getattr(self, name)) is not int:
                 raise ValueError(f"{name} must be an integer")
+        if not 1 <= self.worker_timeout_seconds <= 86400:
+            raise ValueError("worker_timeout_seconds must be 1..86400")
+        if not 1 <= self.worker_memory_mb <= 65536:
+            raise ValueError("worker_memory_mb must be 1..65536")
         if not 1 <= self.table_header_start <= 1000000 or not 0 <= self.table_header_rows <= 100:
             raise ValueError("Require table_header_start=1..1000000 and table_header_rows=0..100")
         if not 0 <= self.chunk_overlap < self.chunk_size:

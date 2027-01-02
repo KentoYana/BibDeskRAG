@@ -138,6 +138,8 @@ def extract_archive(source: BinaryIO, options: ExtractionOptions, *, budget=None
         elif not result.chunks:
             result.status = "no_text"
             result.error = "Archive contains no extractable text"
+    except MemoryError:
+        raise
     except Exception as exc:
         result.status = "partial" if result.chunks else "error"
         result.error = f"{type(exc).__name__}: {exc}"

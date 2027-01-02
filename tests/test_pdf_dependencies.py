@@ -61,7 +61,7 @@ def test_pdf_dependency_upgrade_retries_failed_pdf_and_zip_only(tmp_path, monkey
     config = Config(bib, tmp_path / "index.sqlite3")
     versions = dict(indexer.EXTRACTION_VERSIONS)
     original = indexer.extract_file
-    monkeypatch.setattr(indexer, "EXTRACTION_VERSIONS", {**versions, ".pdf": "1"})
+    monkeypatch.setattr(indexer, "EXTRACTION_VERSIONS", {**versions, ".pdf": "2"})
 
     def previous(path, options):
         if path.suffix in {".pdf", ".zip"}:

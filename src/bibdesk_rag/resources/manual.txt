@@ -108,7 +108,8 @@ OUTPUT
       json is available for configuration, index and paper results.
       bibtex is only valid with --paper show.
   --verbose
-      Print full parser warnings and attachment issues during update/rebuild.
+      Show bibliography warnings and attachment issues during update/rebuild.
+      Each worker reports a parser diagnostic count and up to three samples.
   --no-progress
       Hide the update/rebuild indexing and model-loading progress bars.
 
@@ -116,7 +117,8 @@ Results go to standard output; progress and diagnostics go to standard error.
 Progress requires both output streams to be terminals and TERM not to be dumb.
 JSON output disables progress. Verbose diagnostics do not contaminate JSON.
 Model loading and indexing use matching bars on separate lines. The completed
-model-loading bar remains above the indexing bar; indexing reaches 100% after commit.
+model-loading bar remains above the indexing bar. After commit, indexing shows
+100% if no issues remain, otherwise the affected file count including reused results.
 Information/setup operations do not accept --format; unrelated options fail.
 
 FILE FORMATS
@@ -153,15 +155,13 @@ INDEX UPDATES
       Hash attachments even when size and modification time are unchanged.
       Valid with update/rebuild only.
 
-Incremental updates reuse unchanged extraction results. Changed extraction
-settings trigger re-extraction. Writes are transactional; a fatal failure retains
+Incremental updates reuse unchanged extraction results. A fatal failure retains
 the previous committed index. Missing/unreadable attachments are recorded as
 errors while other files continue. Update after BibDesk changes or source moves.
 
 Text update/rebuild output groups attachment issues and bounded parser diagnostics
-under Warning, followed by Summary. If searches work as expected, warnings can be
-ignored; text that could not be extracted is absent from full-text search results.
-Use --verbose for full diagnostics or --format json for all attachment issues.
+under Warning, followed by Summary. Missing text is absent from full-text results.
+Use --format json for the current run's issues and counts by saved status.
 Colors appear only on terminals; NO_COLOR or TERM=dumb disables them. Redirected
 output and JSON contain no color codes. The known Torch macOS redirect notice is
 suppressed while loading the optional semantic model.
@@ -327,12 +327,14 @@ MCPは検索・参照だけでSQLiteを読み取り専用で開き、索引保�
       jsonは設定・索引・文献の結果に使えます。
       bibtexは --paper show 専用です。
   --verbose
-      update/rebuild時の全パーサー警告・添付問題を表示。
+      update/rebuild時の書誌解析の警告と添付の問題を表示。
+      本文パーサーの診断はワーカーごとに総件数と最大3例です。
   --no-progress
       update/rebuildの端末進捗バーを無効化。
 
 結果は標準出力、進捗・診断は標準エラーです。進捗は両出力が端末で、
 TERMがdumbでない場合に表示します。JSONでは進捗を無効にし、詳細診断も混ぜません。
+索引の保存後、問題がなければ100%、残れば再利用分を含む該当添付数を表示します。
 案内・setupには --format を使えず、無関係なオプションは拒否します。
 
 対応形式 / FILE FORMATS
@@ -366,7 +368,7 @@ contextは未検証・省略を報告します。
   --verify-hashes
       サイズ・更新日時が同じ添付もハッシュ検査します。update/rebuild専用です。
 
-差分更新は未変更の抽出結果を再利用し、抽出設定の変更は再抽出します。
+差分更新は未変更の抽出結果を再利用します。
 書き込みはトランザクションで、致命的失敗では前回コミットした索引を保持します。
 欠損・読めない添付はエラーとして記録し、他ファイルを続行します。
 BibDeskの変更・原本移動後には索引を更新してください。
@@ -450,8 +452,23 @@ SEMANTIC SEARCH / 意味検索（任意）
   bibdesk-rag --index status --format json
   bibdesk-rag --index update --retry-citekey Example2025 --retry-status error
   bibdesk-rag --index update --retry-attachment 12
+  bibdesk-rag --index update --retry-attachment 12 --retry-status timeout
+  bibdesk-rag --index update --retry-status timeout --retry-status resource-limit
   bibdesk-rag --index update --retry-path "/absolute/path/to/supplement.csv"
   bibdesk-rag --index update --retry-status error --retry-status partial --format json
+
+一次抽出は添付ごとに別プロセスで行います。[extraction] の既定値は
+worker_timeout_seconds = 120、worker_memory_mb = 1024（MiB）です。
+時間超過はtimeout、メモリ・出力超過はresource-limit、異常終了はerrorを記録し、
+次の添付に進みます。時間・メモリ設定だけの変更では失敗した添付を再試行しません。
+抽出中のCtrl+Cでは更新を取り消します。原因を確認し、同じ設定でupdateを再実行します。
+
+Primary extraction uses a separate process per attachment. The [extraction]
+defaults are worker_timeout_seconds = 120 and worker_memory_mb = 1024 (MiB).
+The indexer records timeout, resource-limit (memory or output), or error
+(abnormal exit) and continues. Changing these limits alone preserves failures.
+Ctrl+C during extraction rolls back the update. Check the cause and rerun
+update with the same configuration.
 
 再試行指定はupdate専用で繰り返し可能です。citekey・ID・パスの対象を合わせ、
 --retry-statusで更新前の状態に絞ります。状態だけなら該当する全添付が対象です。

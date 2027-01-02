@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import BinaryIO
 
-from pypdf import PdfReader
+from pypdf import PdfReader, apply_configuration
 
 from .common import ExtractionOptions, ExtractionResult, ExtractedChunk, append_chunk, split_text
 
 
+# Text extraction must never auto-discover and launch an image decoder.
+@apply_configuration(jbig2dec_binary=None)
 def extract_pdf(source: BinaryIO, options: ExtractionOptions) -> ExtractionResult:
     chunks: list[ExtractedChunk] = []
     problems: list[str] = []
@@ -21,6 +23,8 @@ def extract_pdf(source: BinaryIO, options: ExtractionOptions) -> ExtractionResul
         for number, page in enumerate(reader.pages, 1):
             try:
                 text = page.extract_text() or ""
+            except MemoryError:
+                raise
             except Exception as exc:
                 problems.append(f"Page {number}: {type(exc).__name__}: {exc}")
                 continue
@@ -37,6 +41,8 @@ def extract_pdf(source: BinaryIO, options: ExtractionOptions) -> ExtractionResul
         if not chunks:
             return ExtractionResult(status="no_text", error="PDF has no extractable text pages")
         return ExtractionResult(chunks)
+    except MemoryError:
+        raise
     except Exception as exc:
         return ExtractionResult(
             chunks, "partial" if chunks else "error", f"{type(exc).__name__}: {exc}"
