@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ctypes
 from dataclasses import asdict, dataclass
+import errno
 from functools import cache
 import io
 import json
@@ -117,12 +118,21 @@ def run_bounded(command: list[str], *, timeout: float, memory_mb: int,
                     try:
                         peak = max(peak, _resident_bytes(process.pid))
                     except OSError as exc:
-                        # Darwin can lose task info just before waitpid sees
-                        # the exit. Drain buffered output if the child exited.
+                        # Darwin can remove a PID from proc_pidinfo before
+                        # waitpid observes the exit. Under load this gap can
+                        # exceed one RSS poll. Only ESRCH merits a bounded
+                        # reap wait. Other monitoring failures stay fail-closed.
+                        gone = sys.platform == "darwin" and exc.errno == errno.ESRCH
+                        grace = REAP_SECONDS if gone else POLL_SECONDS
+                        remaining = deadline - time.monotonic()
                         try:
-                            process.wait(timeout=min(left, POLL_SECONDS))
+                            process.wait(timeout=max(0, min(remaining, grace)))
                         except subprocess.TimeoutExpired:
+                            if gone and time.monotonic() >= deadline:
+                                raise WorkerFailure("timeout", f"Worker timeout ({timeout:g} s)") from exc
                             raise RuntimeError("Worker memory monitoring unavailable") from exc
+                        # Recompute the deadline before draining buffered data.
+                        continue
                 if peak > memory_mb * 1024**2:
                     raise WorkerFailure("resource-limit", f"Worker exceeded {memory_mb} MiB RSS")
                 if not selector.get_map():

@@ -1,6 +1,7 @@
 """Exercise bounded disposable workers with small generated inputs only."""
 from contextlib import closing
 from dataclasses import replace
+import errno
 import hashlib
 import os
 from pathlib import Path
@@ -116,6 +117,45 @@ def test_monitor_lost_during_exit_or_running_child(monkeypatch):
                                timeout=1, memory_mb=64, output_bytes=200)
         result = worker.run_bounded(["/usr/bin/true"], timeout=1, memory_mb=64, output_bytes=200)
         assert result.stdout == b""
+
+
+def test_darwin_pid_gone_before_waitpid_drains_buffered_output(monkeypatch):
+    original_wait = subprocess.Popen.wait
+    seen = []
+
+    def gone(pid):
+        raise ProcessLookupError(errno.ESRCH, "exiting")
+
+    def delayed_wait(process, timeout=None):
+        if timeout is not None and process.returncode is None:
+            seen.append(timeout)
+            # Emulate an exit visible to waitpid only after one RSS poll.
+            if timeout <= worker.POLL_SECONDS:
+                raise subprocess.TimeoutExpired(process.args, timeout)
+        return original_wait(process, timeout)
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(worker, "_resident_bytes", gone)
+    monkeypatch.setattr(subprocess.Popen, "wait", delayed_wait)
+    result = worker.run_bounded(["/bin/echo", "done"], timeout=5, memory_mb=64, output_bytes=16)
+    assert result.stdout == b"done\n"
+    assert seen == [worker.REAP_SECONDS]
+
+
+def test_darwin_missing_pid_cannot_extend_worker_deadline(monkeypatch):
+    pids = []
+
+    def gone(pid):
+        pids.append(pid)
+        raise ProcessLookupError(errno.ESRCH, "exiting")
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(worker, "_resident_bytes", gone)
+    with pytest.raises(worker.WorkerFailure) as exc:
+        worker.run_bounded(["/bin/sleep", "5"], timeout=0.2, memory_mb=64, output_bytes=16)
+    assert exc.value.status == "timeout"
+    with pytest.raises(ProcessLookupError):
+        os.kill(pids[0], 0)
 
 
 def test_darwin_rss_and_linux_address_space_policy(monkeypatch):
